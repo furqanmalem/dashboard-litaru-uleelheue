@@ -1,0 +1,2301 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard LITARU 2026/2027 — Pelabuhan Ulee Lheue</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            maritime: {
+              950: '#071526',
+              900: '#0F294A',
+              800: '#163A66',
+              700: '#1E40AF',
+              600: '#0284C7',
+              100: '#E0F2FE',
+              50: '#F8FAFC',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #F1F5F9;
+      color: #0F172A;
+    }
+    .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    }
+    .glass-card {
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      box-shadow: 0 1px 2px rgba(15, 41, 74, 0.06);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom scrollbar for modal/table */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    /* Jadwal kapal ringkas: baris ikut melebar kalau ruang lega, tidak menyusut kalau sempit */
+    .jadwal-list {
+      display: flex;
+      flex-direction: column;
+    }
+    .jadwal-row {
+      flex: 1 0 26px;
+      max-height: 40px;
+    }
+    /* Mode padat untuk layar pendek (laptop 768p / browser tidak fullscreen) agar dashboard tetap satu layar */
+    @media (min-width: 1024px) and (max-height: 800px) {
+      #leftCol { gap: 6px; }
+      #leftCol .card-head { padding-top: 3px; padding-bottom: 3px; }
+      #leftCol table th,
+      #leftCol table td { padding-top: 2px; padding-bottom: 2px; }
+      #leftCol #vehSummaryBar { padding-top: 1px; padding-bottom: 1px; }
+      #leftCol .jadwal-sub { padding-top: 1px; padding-bottom: 1px; }
+      #leftCol #jadwalCard { min-height: 68px; }
+    }
+  </style>
+</head>
+<body class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col">
+
+  <!-- TOP COMMAND HEADER -->
+  <header class="bg-gradient-to-r from-[#0F294A] via-[#13345D] to-[#0F294A] text-white border-b border-blue-900/60 shadow-sm shrink-0">
+    <div class="max-w-[1920px] mx-auto px-3 sm:px-4 py-1.5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-1.5">
+      <!-- Title & Agency Identity -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-full bg-white p-0.5 shadow-sm border border-sky-300/60 flex items-center justify-center shrink-0 overflow-hidden">
+          <!-- Taruh file logo "Profil UPTD-09 (1).png" satu folder dengan index.html dan ubah namanya jadi logo-uleelheue.png -->
+          <img
+            src="logo-uleelheue.png"
+            alt="Logo Pelabuhan Ulee Lheue"
+            class="w-full h-full object-contain rounded-full"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+          />
+          <div class="hidden w-full h-full items-center justify-center bg-sky-50 text-[#0F294A] font-display font-extrabold text-[10px] leading-tight text-center rounded-full">
+            UL<br/>PORT
+          </div>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="font-display text-xs sm:text-sm lg:text-base font-extrabold tracking-tight uppercase leading-tight">
+              Dashboard Informasi Lalu Lintas Pnp dan Kendaraan Periode LITARU 2026/2027
+            </h1>
+            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              LIVE POSKO
+            </span>
+          </div>
+          <p class="text-[10px] sm:text-[11px] text-sky-200/90 font-medium leading-tight">
+            UPTD Pelabuhan Penyeberangan Wilayah I — Pelabuhan Ulee Lheue • Periode Posko: 18 Des 2026 s.d. 6 Jan 2027 (20 Hari)
+          </p>
+        </div>
+      </div>
+
+      <!-- Controls: Active Date, Sync GSheet, Guide (Pure Monitoring Mode) -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <!-- Reference Day Selector (Full 18 Des 2026 - 6 Jan 2027) -->
+        <label class="flex items-center gap-1 bg-white/10 hover:bg-white/15 border border-white/15 rounded-md px-2 py-1 text-[11px] transition">
+          <span class="text-sky-200 font-medium">Acuan:</span>
+          <select id="activeDaySelect" class="bg-transparent text-white font-semibold focus:outline-none cursor-pointer">
+            <option value="H-7" class="text-slate-900">18 Des — H-7 Natal</option>
+            <option value="H-6" class="text-slate-900">19 Des — H-6 Natal</option>
+            <option value="H-5" class="text-slate-900">20 Des — H-5 Natal</option>
+            <option value="H-4" class="text-slate-900">21 Des — H-4 Natal</option>
+            <option value="H-3" class="text-slate-900">22 Des — H-3 Natal</option>
+            <option value="H-2" class="text-slate-900">23 Des — H-2 Natal</option>
+            <option value="H-1" class="text-slate-900">24 Des — H-1 Natal</option>
+            <option value="H" class="text-slate-900">25 Des — Hari H Natal</option>
+            <option value="H+1" class="text-slate-900">26 Des — H+1 Natal</option>
+            <option value="H+2" class="text-slate-900">27 Des — H+2 Natal</option>
+            <option value="H+3" class="text-slate-900">28 Des — H+3 Natal</option>
+            <option value="H+4" class="text-slate-900">29 Des — H+4 Natal</option>
+            <option value="H+5" class="text-slate-900">30 Des — H+5 Natal</option>
+            <option value="H+6" class="text-slate-900">31 Des — H+6 / Malam Thn Baru</option>
+            <option value="H+7" class="text-slate-900">01 Jan — Tahun Baru 2027</option>
+            <option value="H+8" class="text-slate-900">02 Jan — H+1 Thn Baru</option>
+            <option value="H+9" class="text-slate-900">03 Jan — H+2 Thn Baru</option>
+            <option value="H+10" class="text-slate-900">04 Jan — H+3 Thn Baru</option>
+            <option value="H+11" class="text-slate-900">05 Jan — H+4 Thn Baru</option>
+            <option value="H+12" class="text-slate-900">06 Jan — H+5 Thn Baru (Penutupan)</option>
+          </select>
+        </label>
+
+        <!-- Connect Google Sheets Modal Trigger -->
+        <!-- Connect Google Sheets Direct Sync Button -->
+        <button type="button" id="btnSyncSheet" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-xs transition cursor-pointer" title="Tarik data terbaru dari Google Sheets">
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span id="syncBtnLabel">Sync GSheet</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast / Notification Banner (replaces alert) -->
+  <div id="toastBanner" class="hidden fixed bottom-3 right-3 z-50 max-w-sm bg-slate-900 text-white text-xs font-medium px-3.5 py-2.5 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+    <span id="toastMessage">Data diperbarui.</span>
+  </div>
+
+  <!-- MAIN SINGLE-SCREEN 3-COLUMN DASHBOARD WORKSPACE -->
+  <main class="flex-1 min-h-0 max-w-[1920px] w-full mx-auto px-3 sm:px-4 py-2.5">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 lg:h-full">
+
+      <!-- =====================================================================
+           KOLOM KIRI (4 of 12 cols): Trip & Pnp + YoY 2024-2026
+           ===================================================================== -->
+      <section id="leftCol" class="lg:col-span-4 flex flex-col justify-between gap-2 lg:h-full min-h-0">
+
+        <!-- Block 0: Jadwal Kapal Hari Ini (ringkas) — klik "Lihat Semua" untuk modal jadwal lengkap.
+             Satu-satunya blok fleksibel di kolom kiri (seperti grafik di tengah & cuaca di kanan):
+             melebar di monitor tinggi, menyusut di laptop; baris yang tidak muat disembunyikan rapi. -->
+        <div id="jadwalCard" class="glass-card rounded-lg overflow-hidden flex flex-col min-h-0 lg:flex-auto lg:min-h-[78px]">
+          <div class="card-head bg-[#0F294A] text-white px-3 py-1.5 flex items-center justify-between gap-2 shrink-0">
+            <h2 class="font-display text-xs font-bold tracking-wide uppercase">
+              Jadwal Kapal Hari Ini
+            </h2>
+            <div class="flex items-center gap-1.5">
+              <span id="jadwalSourceBadge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white/10 text-sky-200 border border-white/15 tabular-nums">Memuat…</span>
+              <button type="button" id="btnOpenJadwal" class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition cursor-pointer" title="Tampilkan jadwal keberangkatan &amp; kedatangan lengkap" aria-haspopup="dialog" aria-controls="jadwalModal">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4" />
+                </svg>
+                Lihat Semua
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 divide-x divide-slate-200 flex-1 min-h-0">
+            <div class="flex flex-col min-h-0">
+              <div class="jadwal-sub px-2.5 py-1 bg-slate-100 border-b border-slate-200 flex items-center justify-between gap-1 text-[10px] shrink-0">
+                <span class="font-bold text-slate-700 uppercase tracking-wide whitespace-nowrap">Keberangkatan<span class="hidden min-[1680px]:inline font-medium normal-case tracking-normal text-slate-500"> → Balohan</span></span>
+                <span id="jadwalInfoBrkt" class="font-medium text-slate-500 tabular-nums whitespace-nowrap"></span>
+              </div>
+              <ul id="jadwalListBrkt" class="jadwal-list relative flex-1 min-h-0 overflow-hidden"></ul>
+            </div>
+            <div class="flex flex-col min-h-0">
+              <div class="jadwal-sub px-2.5 py-1 bg-slate-100 border-b border-slate-200 flex items-center justify-between gap-1 text-[10px] shrink-0">
+                <span class="font-bold text-slate-700 uppercase tracking-wide whitespace-nowrap">Kedatangan<span class="hidden min-[1680px]:inline font-medium normal-case tracking-normal text-slate-500"> ← Balohan</span></span>
+                <span id="jadwalInfoTiba" class="font-medium text-slate-500 tabular-nums whitespace-nowrap"></span>
+              </div>
+              <ul id="jadwalListTiba" class="jadwal-list relative flex-1 min-h-0 overflow-hidden"></ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Block 1: Jml Trip dan Pnp -->
+        <div class="glass-card rounded-lg overflow-hidden flex flex-col shrink-0">
+          <div class="card-head bg-[#0F294A] text-white px-3 py-1.5 flex items-center justify-between shrink-0">
+            <h2 class="font-display text-xs font-bold tracking-wide uppercase">
+              Jml Trip dan Pnp
+            </h2>
+            <span id="badgeTripDay" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-500/25 text-sky-200 border border-sky-400/30">
+              H-1 (24 Des)
+            </span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[11px] border-collapse tabular-nums">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="text-left py-1.5 px-2.5 font-bold w-[36%]">Lintasan / Rute</th>
+                  <th class="text-center py-1.5 px-2 font-bold border-l border-slate-200">Kapal Cepat</th>
+                  <th class="text-center py-1.5 px-2 font-bold border-l border-slate-200">Kapal ASDP</th>
+                </tr>
+              </thead>
+              <tbody id="tripPnpTableBody" class="divide-y divide-slate-200">
+                <!-- Populated dynamically via JS -->
+              </tbody>
+            </table>
+          </div>
+          <div id="vehSummaryBar" class="bg-slate-50 border-t border-slate-200 px-2.5 py-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[10px] tabular-nums">
+            <span class="font-bold text-slate-600 uppercase tracking-wide">Kendaraan</span>
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+              <span class="text-slate-700">Brkt: <strong class="text-sky-700">0 R2</strong> <span class="text-slate-400">•</span> <strong class="text-sky-700">0 R4+</strong></span>
+              <span class="text-slate-300">|</span>
+              <span class="text-slate-700">Tiba: <strong class="text-indigo-700">0 R2</strong> <span class="text-slate-400">•</span> <strong class="text-indigo-700">0 R4+</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Block 2: Jml Pnp (2026, 2025, 2024) -->
+        <div class="glass-card rounded-lg overflow-hidden flex flex-col shrink-0">
+          <div class="card-head bg-[#163A66] text-white px-3 py-1 flex items-center justify-between shrink-0">
+            <h2 class="font-display text-xs font-bold uppercase tracking-wide">
+              Jml Pnp (Keberangkatan &amp; Kedatangan)
+            </h2>
+            <span class="text-[10px] text-sky-200 font-medium">Penumpang (Orang)</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[11px] border-collapse tabular-nums">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                  <th class="text-left py-1 px-2.5 font-bold w-[22%]">Tahun</th>
+                  <th class="text-right py-1 px-2.5 font-bold border-l border-slate-200 yoy-daily-hdr">Rekap Harian (H-1)</th>
+                  <th class="text-right py-1 px-2.5 font-bold border-l border-slate-200 yoy-period-hdr">Rekap Periode (18 Des s/d H-1)</th>
+                </tr>
+              </thead>
+              <tbody id="yoyPnpBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Block 3: Jml R2 (2026, 2025, 2024) -->
+        <div class="glass-card rounded-lg overflow-hidden flex flex-col shrink-0">
+          <div class="card-head bg-[#163A66] text-white px-3 py-1 flex items-center justify-between shrink-0">
+            <h2 class="font-display text-xs font-bold uppercase tracking-wide">
+              Jml R2 (Keberangkatan &amp; Kedatangan)
+            </h2>
+            <span class="text-[10px] text-sky-200 font-medium">Kendaraan Roda 2 (Gol. I–III)</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[11px] border-collapse tabular-nums">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                  <th class="text-left py-1 px-2.5 font-bold w-[22%]">Tahun</th>
+                  <th class="text-right py-1 px-2.5 font-bold border-l border-slate-200 yoy-daily-hdr">Rekap Harian (H-1)</th>
+                  <th class="text-right py-1 px-2.5 font-bold border-l border-slate-200 yoy-period-hdr">Rekap Periode (18 Des s/d H-1)</th>
+                </tr>
+              </thead>
+              <tbody id="yoyR2Body" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Block 4: Jml R4+ (2026, 2025, 2024) -->
+        <div class="glass-card rounded-lg overflow-hidden flex flex-col shrink-0">
+          <div class="card-head bg-[#163A66] text-white px-3 py-1 flex items-center justify-between shrink-0">
+            <h2 class="font-display text-xs font-bold uppercase tracking-wide">
+              Jml R4+ (Keberangkatan &amp; Kedatangan)
+            </h2>
+            <span class="text-[10px] text-sky-200 font-medium">Roda 4 &amp; Barang (Gol. IV–IX)</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[11px] border-collapse tabular-nums">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                  <th class="text-left py-1 px-2.5 font-bold w-[22%]">Tahun</th>
+                  <th class="text-right py-1 px-2.5 font-bold border-l border-slate-200 yoy-daily-hdr">Rekap Harian (H-1)</th>
+                  <th class="text-right py-1 px-2.5 font-bold border-l border-slate-200 yoy-period-hdr">Rekap Periode (18 Des s/d H-1)</th>
+                </tr>
+              </thead>
+              <tbody id="yoyR4Body" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- =====================================================================
+           KOLOM TENGAH (4 of 12 cols): Grafik + Parkir + Buffer + Catatan SOP
+           ===================================================================== -->
+      <section class="lg:col-span-4 flex flex-col justify-between gap-2 lg:h-full min-h-0">
+
+        <!-- Top: Grafik Tren Harian (flex-1 so it expands cleanly to fill monitor height) -->
+        <div class="glass-card rounded-lg overflow-hidden flex flex-col flex-1 min-h-[220px]">
+          <div class="bg-[#0F294A] text-white px-3 py-1.5 flex items-center justify-between gap-2 shrink-0">
+            <h2 class="font-display text-xs font-bold uppercase tracking-wide">
+              Grafik Tren Harian
+            </h2>
+            <!-- Series Metric Switcher -->
+            <div class="inline-flex rounded bg-slate-950/40 p-0.5 border border-white/15 text-[10px]">
+              <button type="button" data-metric="pnp" class="chart-metric-btn px-2 py-0.5 rounded font-semibold bg-sky-500 text-white cursor-pointer">
+                Penumpang
+              </button>
+              <button type="button" data-metric="r2" class="chart-metric-btn px-2 py-0.5 rounded font-semibold text-sky-100 hover:bg-white/10 cursor-pointer">
+                R2
+              </button>
+              <button type="button" data-metric="r4" class="chart-metric-btn px-2 py-0.5 rounded font-semibold text-sky-100 hover:bg-white/10 cursor-pointer">
+                R4+
+              </button>
+            </div>
+          </div>
+
+          <div class="p-2.5 flex-1 flex flex-col min-h-0">
+            <!-- Calendar Date & Posko Day Strip (18 Des 2026 - 6 Jan 2027) -->
+            <div id="poskoCalendarStrip" class="grid grid-cols-10 gap-0.5 text-center mb-1.5 bg-slate-50 border border-slate-200 rounded-md p-1 tabular-nums shrink-0">
+              <!-- Populated dynamically via JS for all 20 posko days -->
+            </div>
+
+            <!-- Responsive Chart Container -->
+            <div class="relative w-full flex-1 min-h-[140px]">
+              <canvas id="litaruTrendChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Middle: Kondisi Parkir INAP (Hanggar & Outdoor) -->
+        <div class="glass-card rounded-lg overflow-hidden shrink-0">
+          <div class="bg-[#0F294A] text-white px-3 py-1 flex items-center justify-between">
+            <h2 class="font-display text-xs font-bold uppercase tracking-wide">
+              Kondisi Parkir INAP
+            </h2>
+            <span class="text-[10px] text-sky-200">Klik H / K / M</span>
+          </div>
+          <div id="parkirInapContainer" class="divide-y divide-slate-200 text-xs">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+        <!-- Lower: Kondisi Buffer Zone (Parkir Tambahan & Ruas Jalan) -->
+        <div class="glass-card rounded-lg overflow-hidden shrink-0">
+          <div class="bg-[#0F294A] text-white px-3 py-1 flex items-center justify-between">
+            <h2 class="font-display text-xs font-bold uppercase tracking-wide">
+              Kondisi Buffer Zone
+            </h2>
+            <span class="text-[10px] text-sky-200">H: Hijau • K: Kuning • M: Merah</span>
+          </div>
+          <div id="bufferZoneContainer" class="divide-y divide-slate-200 text-xs">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+        <!-- Bottom Callout Note: SOP Pengalihan ke Ruas Jalan Keudah -->
+        <div id="sopCalloutBox" class="rounded-lg border-2 border-amber-300 bg-amber-50/90 px-3 py-2 text-[11px] shrink-0 transition-all duration-200">
+          <div class="flex items-start gap-2">
+            <svg id="sopIcon" class="w-4 h-4 text-amber-700 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <div class="leading-snug">
+              <span id="sopBadge" class="inline-block font-bold uppercase tracking-wide text-[9px] px-1.5 py-0.5 rounded bg-amber-200/80 text-amber-900 mr-1">
+                Catatan
+              </span>
+              <span id="sopText" class="font-semibold text-slate-800">
+                Jika Ruas Jalan Merah, arus lalu lintas keluar pelabuhan diarahkan ke <strong class="underline decoration-rose-600 text-rose-700">Ruas Jalan Keudah</strong>.
+              </span>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- =====================================================================
+           KOLOM KANAN (4 of 12 cols): Keluhan, Kecelakaan, Cuaca BMKG
+           ===================================================================== -->
+      <section class="lg:col-span-4 flex flex-col justify-between gap-2 lg:h-full min-h-0">
+
+        <!-- Top: Monitoring Keluhan Masyarakat -->
+        <div class="glass-card rounded-lg overflow-hidden flex flex-col">
+          <div class="bg-[#0F294A] text-white px-3 py-1.5 flex items-center justify-between gap-2 shrink-0">
+            <h2 class="font-display text-xs font-bold uppercase tracking-wide truncate min-w-0">
+              Monitoring Keluhan Masyarakat
+            </h2>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span id="aduanSourceBadge" class="text-[10px] text-sky-200">Posko Manual</span>
+              <button type="button" id="btnOpenAduan" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition cursor-pointer whitespace-nowrap" title="Tampilkan daftar aduan masyarakat" aria-haspopup="dialog" aria-controls="aduanModal">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4" />
+                </svg>
+                <span><span class="hidden 2xl:inline">Lihat </span>Semua</span>
+              </button>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full table-fixed text-[11px] border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="text-left py-1.5 px-2.5 font-bold w-[34%]">Kategori</th>
+                  <th class="text-center py-1.5 px-2 font-bold border-l border-slate-200 w-[20%]">Jumlah</th>
+                  <th class="text-left py-1.5 px-2.5 font-bold border-l border-slate-200 w-[46%]">Uraian</th>
+                </tr>
+              </thead>
+              <tbody id="keluhanTableBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Middle: Monitoring Kecelakaan (Area | Kejadian | Keterangan) -->
+        <div class="glass-card rounded-lg overflow-hidden flex flex-col">
+          <div class="bg-[#0F294A] text-white px-3 py-1.5 flex items-center justify-between shrink-0">
+            <h2 class="font-display text-xs font-bold uppercase tracking-wide">
+              Monitoring Kecelakaan
+            </h2>
+            <span class="text-[10px] text-sky-200">Rekap Insiden</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[11px] border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="text-left py-1.5 px-2.5 font-bold w-[34%]">Area</th>
+                  <th class="text-center py-1.5 px-2 font-bold border-l border-slate-200 w-[20%]">Kejadian</th>
+                  <th class="text-left py-1.5 px-2.5 font-bold border-l border-slate-200 w-[46%]">Keterangan</th>
+                </tr>
+              </thead>
+              <tbody id="kecelakaanTableBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Bottom: Monitoring Kondisi Cuaca (Real-Time) -->
+        <div class="glass-card rounded-lg overflow-hidden flex flex-col flex-1 min-h-[120px]">
+          <div class="bg-[#0F294A] text-white px-3 py-1.5 flex items-center justify-between shrink-0">
+            <h2 class="font-display text-xs font-bold uppercase tracking-wide">
+              Monitoring Kondisi Cuaca
+            </h2>
+            <span id="weatherSourceBadge" class="text-[10px] text-emerald-300 font-semibold">Real-Time • Ulee Lheue</span>
+          </div>
+          <div id="cuacaContainer" class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 text-xs flex-1">
+            <!-- Populated via JS (Open-Meteo Real-Time) -->
+          </div>
+        </div>
+
+      </section>
+
+    </div>
+  </main>
+
+  <!-- =======================================================================
+       MODAL 1: EDIT DATA DEMO / SIMULASI LIVE
+       ======================================================================= -->
+  <div id="editorModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="bg-[#0F294A] text-white px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <h3 class="font-display text-sm sm:text-base font-bold">Editor Data Demo &amp; Simulasi Lapangan</h3>
+          <p class="text-[11px] text-sky-200">Ubah nilai trip, rekap 2024–2026, status H/K/M, keluhan, kecelakaan, atau cuaca untuk demo besok.</p>
+        </div>
+        <button type="button" id="btnCloseEditor" class="text-sky-200 hover:text-white p-1 rounded-lg cursor-pointer" aria-label="Tutup modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-5 text-xs">
+        <!-- Section A: Trip & Pnp -->
+        <div>
+          <h4 class="font-bold text-slate-800 uppercase tracking-wide mb-2">1. Jml Trip dan Pnp (Hari Aktif)</h4>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3" id="modalTripInputs"></div>
+        </div>
+
+        <!-- Section B: YoY 2024 - 2026 -->
+        <div>
+          <h4 class="font-bold text-slate-800 uppercase tracking-wide mb-2">2. Perbandingan Tahun (2024, 2025, 2026)</h4>
+          <div class="overflow-x-auto border border-slate-200 rounded-lg">
+            <table class="w-full text-left border-collapse tabular-nums">
+              <thead class="bg-slate-100 text-slate-700">
+                <tr>
+                  <th class="p-2">Tahun</th>
+                  <th class="p-2">Pnp (H-1)</th>
+                  <th class="p-2">Pnp (H-7 s/d H-1)</th>
+                  <th class="p-2">R2 (H-1)</th>
+                  <th class="p-2">R2 (H-7 s/d H-1)</th>
+                  <th class="p-2">R4+ (H-1)</th>
+                  <th class="p-2">R4+ (H-7 s/d H-1)</th>
+                </tr>
+              </thead>
+              <tbody id="modalYoyRows" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Section C: Keluhan & Kecelakaan -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <h4 class="font-bold text-slate-800 uppercase tracking-wide mb-2">3. Keluhan Masyarakat</h4>
+            <div id="modalKeluhanRows" class="space-y-2"></div>
+          </div>
+          <div>
+            <h4 class="font-bold text-slate-800 uppercase tracking-wide mb-2">4. Kecelakaan &amp; Cuaca BMKG</h4>
+            <div id="modalKecelakaanRows" class="space-y-2 mb-3"></div>
+            <div id="modalCuacaRows" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-50 border-t border-slate-200 px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" id="btnResetDefault" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-700 hover:bg-rose-50 border border-rose-200 cursor-pointer">
+          Reset Data Bawaan
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnCancelEditor" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-200 cursor-pointer">
+            Batal
+          </button>
+          <button type="button" id="btnSaveEditor" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-[#0F294A] hover:bg-[#163A66] text-white shadow cursor-pointer">
+            Terapkan ke Dashboard
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       MODAL 2: JADWAL KAPAL LENGKAP (Keberangkatan & Kedatangan)
+       ======================================================================= -->
+  <div id="jadwalModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="jadwalModalTitle">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-6xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="bg-[#0F294A] text-white px-4 sm:px-6 py-3 flex items-center justify-between gap-4 border-b-4 border-amber-400 shrink-0">
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold tracking-[0.18em] text-sky-200 uppercase">Pelabuhan Penyeberangan Ulee Lheue</p>
+          <h3 id="jadwalModalTitle" class="font-display text-base sm:text-xl font-extrabold uppercase tracking-tight leading-tight">Jadwal Keberangkatan &amp; Kedatangan Kapal</h3>
+          <p id="jadwalModalDate" class="text-[11px] text-sky-200/90 font-medium"></p>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <div class="text-right">
+            <div id="jadwalModalClock" class="font-display text-2xl sm:text-3xl font-extrabold tabular-nums leading-none">--:--:--</div>
+            <div id="jadwalModalSource" class="text-[10px] text-sky-200 mt-1 tabular-nums"></div>
+          </div>
+          <button type="button" id="btnCloseJadwal" class="text-sky-200 hover:text-white hover:bg-white/10 p-1.5 rounded-lg cursor-pointer" aria-label="Tutup jadwal kapal">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-3 sm:p-4 min-h-0 overflow-y-auto overscroll-contain bg-slate-100">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
+          <section class="glass-card rounded-xl overflow-hidden flex flex-col">
+            <div class="px-4 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-full bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6" /></svg>
+                </span>
+                <div>
+                  <h4 class="font-display text-sm font-extrabold text-slate-900 uppercase tracking-wide leading-tight">Keberangkatan</h4>
+                  <p class="text-[11px] text-slate-500 font-medium">Ulee Lheue → Balohan (Sabang)</p>
+                </div>
+              </div>
+              <span id="jadwalSummaryBrkt" class="text-[11px] text-slate-600 font-semibold text-right tabular-nums"></span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-500 text-[10px] uppercase tracking-wider border-b border-slate-200">
+                    <th class="py-2 px-3 text-center font-bold w-10">No</th>
+                    <th class="py-2 px-3 text-left font-bold">Berangkat</th>
+                    <th class="py-2 px-3 text-left font-bold">Nama Kapal</th>
+                    <th class="py-2 px-3 text-left font-bold">Jenis</th>
+                    <th class="py-2 px-3 text-right font-bold">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="jadwalTableBrkt" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="glass-card rounded-xl overflow-hidden flex flex-col">
+            <div class="px-4 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m6 6l-6-6 6-6" /></svg>
+                </span>
+                <div>
+                  <h4 class="font-display text-sm font-extrabold text-slate-900 uppercase tracking-wide leading-tight">Kedatangan</h4>
+                  <p class="text-[11px] text-slate-500 font-medium">Balohan (Sabang) → Ulee Lheue</p>
+                </div>
+              </div>
+              <span id="jadwalSummaryTiba" class="text-[11px] text-slate-600 font-semibold text-right tabular-nums"></span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-500 text-[10px] uppercase tracking-wider border-b border-slate-200">
+                    <th class="py-2 px-3 text-center font-bold w-10">No</th>
+                    <th class="py-2 px-3 text-left font-bold">Tiba (Est.)</th>
+                    <th class="py-2 px-3 text-left font-bold">Nama Kapal</th>
+                    <th class="py-2 px-3 text-left font-bold">Jenis</th>
+                    <th class="py-2 px-3 text-right font-bold">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="jadwalTableTiba" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div class="bg-white border-t border-slate-200 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-[10px] text-slate-500 shrink-0">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Berikutnya</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-500 animate-pulse"></span>Dalam pelayaran</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-slate-300"></span>Selesai</span>
+          <span id="jadwalDurasiNote" class="text-slate-400"></span>
+        </div>
+        <span>Jadwal dapat berubah sewaktu-waktu sesuai kondisi operasional • Esc / klik di luar untuk menutup</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       MODAL 3: DAFTAR ADUAN MASYARAKAT (dari GForm, via Apps Script master)
+       ======================================================================= -->
+  <div id="aduanModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="aduanModalTitle">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="bg-[#0F294A] text-white px-4 sm:px-6 py-3 flex items-center justify-between gap-4 border-b-4 border-amber-400 shrink-0">
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold tracking-[0.18em] text-sky-200 uppercase">Posko LITARU • Pelabuhan Ulee Lheue</p>
+          <h3 id="aduanModalTitle" class="font-display text-base sm:text-xl font-extrabold uppercase tracking-tight leading-tight">Aduan Masyarakat</h3>
+          <p id="aduanModalSub" class="text-[11px] text-sky-200/90 font-medium"></p>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <div id="aduanModalStats" class="text-right tabular-nums"></div>
+          <button type="button" id="btnCloseAduan" class="text-sky-200 hover:text-white hover:bg-white/10 p-1.5 rounded-lg cursor-pointer" aria-label="Tutup daftar aduan">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="px-4 sm:px-6 py-2.5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div id="aduanScopeBtns" class="inline-flex rounded-lg bg-white border border-slate-200 p-0.5 text-[11px]"></div>
+        <div id="aduanCatBtns" class="flex flex-wrap items-center gap-1.5 text-[11px]"></div>
+      </div>
+
+      <div class="min-h-0 overflow-y-auto overscroll-contain">
+        <ul id="aduanList" class="divide-y divide-slate-100"></ul>
+      </div>
+
+      <div class="bg-white border-t border-slate-200 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[10px] text-slate-500 shrink-0">
+        <span>Nama pelapor tidak ditampilkan • Teks dirapikan otomatis (huruf kapital, data pribadi &amp; kata kasar disamarkan) • Foto &amp; data lengkap ada di GSheet aduan</span>
+        <span>Esc / klik di luar untuk menutup</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       APPLICATION LOGIC & PRE-POPULATED LITARU 2026/2027 DATASET
+       ======================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'litaru_ulee_lheue_2026_v1';
+      const GAS_URL_KEY = 'litaru_ulee_lheue_gas_url_v1';
+      // Optional: paste your Apps Script Web App URL here before uploading to GitHub Pages
+      const HARDCODED_GAS_URL = 'https://script.google.com/macros/s/AKfycbyiO6WqNZgT1RNytK-nIYn28X4uUy77xQAd4h6l-xFkVgtDc08CWrLg8mkTKUb5RZzpVQ/exec';
+
+      // ---- Jadwal Kapal (API Apps Script dari papan jadwal) ----
+      // PENTING: ganti dengan URL Web App yang berakhiran /exec (https://script.google.com/macros/s/.../exec).
+      // Link "script.googleusercontent.com/macros/echo?user_content_key=..." di bawah ini hanya snapshot
+      // sekali jalan (isinya tidak ikut berubah), jadi cuma cocok untuk uji coba.
+      // Bisa juga di-override lewat URL: index.html?jadwal=https://script.google.com/macros/s/.../exec
+      const JADWAL_API_URL = 'https://script.googleusercontent.com/macros/echo?user_content_key=AYwcFuqEQVKkSm__UGg2_jnEVG67gD-22DFoOvSUwvshwPkmYvA7IVa_aRGZmGI_3-0OukAiyFEkHeMz99hZH98uEyfHxr1FSlfdyImgjD4ocN8TXPkEPTSipIe_BMNkV_H9NlkRKKyy7HZG242mO-0kWQ8JSP5D6FL3VmG4reYWIg2oXeWNvjHzJWxPOuLyOp_HL2te9axgLoSsz3dQtfYFchsMhMTfz_UES-cukW7c5x4-fdoaEJi5OhzT1OP80wrouHH33EsJB0bTaTMaGQhsm_mcsgiHew&lib=MMQNzrL-XmhCXua-DOXgSG1nDM_qC8UAF';
+      const JADWAL_CACHE_KEY = 'litaru_ulee_lheue_jadwal_cache_v1';
+      // API hanya memuat jam BERANGKAT. Jam tiba di Ulee Lheue = jam berangkat dari Balohan + durasi layar.
+      // Samakan angka ini dengan papan Jadwal Kedatangan (RoRo ±2 jam, Kapal Cepat ±45 menit).
+      const DURASI_LAYAR_MENIT = { roro: 120, cepat: 45 };
+      const JADWAL_REFRESH_MS = 60 * 1000;          // tarik ulang data API tiap 1 menit
+      const JADWAL_STALE_MENIT = 30;                // badge kuning bila data API tidak berubah > 30 menit
+      const JADWAL_MODAL_AUTOCLOSE_MS = 3 * 60 * 1000; // modal tertutup sendiri bila didiamkan 3 menit (layar posko kembali ke dashboard)
+
+      // ---- Aduan Masyarakat (GForm → GSheet aduan → Apps Script master → payload.aduan) ----
+      const KATEGORI_ADUAN = ['Fasilitas Pelabuhan', 'Petugas', 'Operator'];
+      const ADUAN_PERIODE_MULAI = new Date(2026, 11, 18); // H-7 = 18 Des 2026, samakan dengan ADUAN_CONFIG di Apps Script
+      const ADUAN_STALE_MENIT = 10;                       // badge kuning bila data aduan tidak ter-update > 10 menit
+
+      // Helper: Auto-select today's date inside 18 Des 2026 - 6 Jan 2027, fallback to 18 Des (H-7)
+      function getDefaultActiveDayByToday() {
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const start = new Date(2026, 11, 18); // 18 Des 2026
+        const end = new Date(2027, 0, 6);    // 06 Jan 2027
+        const codes = [
+          'H-7', 'H-6', 'H-5', 'H-4', 'H-3', 'H-2', 'H-1', 'H', 'H+1', 'H+2',
+          'H+3', 'H+4', 'H+5', 'H+6', 'H+7', 'H+8', 'H+9', 'H+10', 'H+11', 'H+12'
+        ];
+        if (today < start || today > end) return 'H-7'; // Auto ke 18 Des
+        const diffDays = Math.round((today - start) / 86400000);
+        return codes[Math.min(Math.max(diffDays, 0), codes.length - 1)] || 'H-7';
+      }
+
+      // Default realistic dataset aligned with Master_Dashboard_LITARU_2026_2027
+      const DEFAULT_STATE = {
+        activeDay: getDefaultActiveDayByToday(),
+        chartMetric: 'pnp',
+        trips: [
+          {
+            id: 'ulee_lheue',
+            label: 'Dari Ulee Lheue',
+            sublabel: 'Rute Balohan',
+            cepatTrip: 3,
+            cepatPnp: 742,
+            asdpTrip: 3,
+            asdpPnp: 1206
+          },
+          {
+            id: 'balohan',
+            label: 'Dari Balohan',
+            sublabel: 'Rute Ulee Lheue',
+            cepatTrip: 3,
+            cepatPnp: 685,
+            asdpTrip: 3,
+            asdpPnp: 1094
+          },
+          {
+            id: 'pulo_aceh',
+            label: 'Ulee Lheue - Pulo Aceh',
+            sublabel: 'KMP. Papuyu',
+            cepatTrip: 0,
+            cepatPnp: 0,
+            asdpTrip: 2,
+            asdpPnp: 148
+          }
+        ],
+        vehSummary: {
+          berangkat: { r2: 0, r4: 0 },
+          tiba: { r2: 0, r4: 0 }
+        },
+        yoy: [
+          { year: '2024', pnpDaily: 3180, pnpPeriod: 16420, r2Daily: 412, r2Period: 2150, r4Daily: 168, r4Period: 890 },
+          { year: '2025', pnpDaily: 3490, pnpPeriod: 18110, r2Daily: 455, r2Period: 2380, r4Daily: 184, r4Period: 965 },
+          { year: '2026', pnpDaily: 3875, pnpPeriod: 19840, r2Daily: 504, r2Period: 2610, r4Daily: 203, r4Period: 1045 }
+        ],
+        trend: {
+          dates: [
+            '18 Des', '19 Des', '20 Des', '21 Des', '22 Des', '23 Des', '24 Des', '25 Des', '26 Des', '27 Des',
+            '28 Des', '29 Des', '30 Des', '31 Des', '01 Jan', '02 Jan', '03 Jan', '04 Jan', '05 Jan', '06 Jan'
+          ],
+          codes: [
+            'H-7', 'H-6', 'H-5', 'H-4', 'H-3', 'H-2', 'H-1', 'H', 'H+1', 'H+2',
+            'H+3', 'H+4', 'H+5', 'H+6', 'H+7', 'H+8', 'H+9', 'H+10', 'H+11', 'H+12'
+          ],
+          pnp: {
+            y2024: [1650, 1890, 2120, 2340, 2580, 2890, 3180, 2740, 2610, 2850, 3120, 3340, 3590, 3420, 2980, 3290, 3680, 3410, 2760, 2190],
+            y2025: [1820, 2050, 2310, 2560, 2840, 3160, 3490, 2980, 2840, 3090, 3380, 3620, 3890, 3710, 3240, 3580, 3990, 3690, 2990, 2380],
+            y2026: [1980, 2240, 2510, 2790, 3120, 3490, 3875, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+          },
+          r2: {
+            y2024: [210, 245, 278, 305, 340, 382, 412, 360, 345, 375, 410, 442, 475, 450, 390, 435, 488, 452, 365, 290],
+            y2025: [235, 270, 302, 338, 375, 418, 455, 395, 378, 412, 448, 482, 518, 492, 425, 472, 528, 488, 395, 315],
+            y2026: [260, 298, 335, 372, 415, 462, 504, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+          },
+          r4: {
+            y2024: [92, 104, 118, 129, 141, 155, 168, 145, 138, 152, 166, 179, 192, 184, 160, 176, 198, 182, 148, 118],
+            y2025: [101, 115, 128, 142, 156, 171, 184, 160, 152, 168, 182, 196, 210, 202, 175, 192, 216, 198, 162, 129],
+            y2026: [112, 126, 140, 155, 172, 189, 203, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+          }
+        },
+        parkirInap: [
+          { id: 'hanggar', label: 'Hanggar', status: 'H' },
+          { id: 'outdoor', label: 'Outdoor', status: 'K' }
+        ],
+        bufferZone: [
+          { id: 'parkir_tambahan', label: 'Parkir Tambahan', status: 'H' },
+          { id: 'ruas_jalan', label: 'Ruas Jalan', status: 'H' }
+        ],
+        keluhan: [
+          { kategori: 'Fasilitas Pelabuhan', status: 'Nihil', uraian: '-' },
+          { kategori: 'Petugas', status: 'Nihil', uraian: '-' },
+          { kategori: 'Operator', status: 'Nihil', uraian: '-' }
+        ],
+        kecelakaan: [
+          { area: 'Area Pelabuhan', kejadian: 'Nihil', keterangan: '-' },
+          { area: 'Dalam Kapal', kejadian: 'Nihil', keterangan: '-' },
+          { area: 'Dalam Pelayaran', kejadian: 'Nihil', keterangan: '-' }
+        ],
+        // Diisi otomatis dari payload.aduan (Apps Script master membaca GSheet GForm aduan).
+        // Selama null, tabel keluhan memakai input manual di atas.
+        aduan: null,
+        cuaca: [
+          { waktu: 'Hari Ini', kondisi: 'Cerah Berawan', detail: 'Gel. 0.5–1.25 m • Angin Timur 10–15 kt' },
+          { waktu: 'Besok', kondisi: 'Berawan', detail: 'Gel. 0.75–1.5 m • Angin Timur 12–18 kt' },
+          { waktu: 'Lusa', kondisi: 'Hujan Ringan', detail: 'Gel. 1.0–1.5 m • Timur Laut 15–20 kt' }
+        ]
+      };
+
+      const DAY_DATE_MAP = {
+        'H-7': '18 Des',
+        'H-6': '19 Des',
+        'H-5': '20 Des',
+        'H-4': '21 Des',
+        'H-3': '22 Des',
+        'H-2': '23 Des',
+        'H-1': '24 Des',
+        'H': '25 Des',
+        'H+1': '26 Des',
+        'H+2': '27 Des',
+        'H+3': '28 Des',
+        'H+4': '29 Des',
+        'H+5': '30 Des',
+        'H+6': '31 Des',
+        'H+7': '01 Jan',
+        'H+8': '02 Jan',
+        'H+9': '03 Jan',
+        'H+10': '04 Jan',
+        'H+11': '05 Jan',
+        'H+12': '06 Jan'
+      };
+
+      let state = loadState();
+      // Always default to today's date (or 18 Des if outside range) on fresh page load
+      state.activeDay = getDefaultActiveDayByToday();
+      let trendChartInstance = null;
+      let autoRefreshTimer = null;
+
+      // Real-time weather fetch for Pelabuhan Ulee Lheue (5.5579, 95.2846) via Open-Meteo (no API key needed)
+      function mapWmoCodeToIndo(code) {
+        const c = Number(code);
+        if (c === 0) return 'Cerah';
+        if (c === 1) return 'Cerah Berawan';
+        if (c === 2) return 'Berawan Sebagian';
+        if (c === 3) return 'Berawan';
+        if (c >= 45 && c <= 48) return 'Berkabut';
+        if (c >= 51 && c <= 57) return 'Gerimis';
+        if (c >= 61 && c <= 65) return 'Hujan Ringan';
+        if (c >= 66 && c <= 67) return 'Hujan Lebat';
+        if (c >= 80 && c <= 82) return 'Hujan Lokal';
+        if (c >= 95) return 'Hujan Petir';
+        return 'Cerah Berawan';
+      }
+
+      async function fetchRealtimeWeather() {
+        const badge = document.getElementById('weatherSourceBadge');
+        try {
+          const weatherUrl = 'https://api.open-meteo.com/v1/forecast?latitude=5.55769&longitude=95.28514&daily=weather_code,temperature_2m_max,wind_speed_10m_max&timezone=Asia%2FJakarta&forecast_days=3';
+          const marineUrl = 'https://marine-api.open-meteo.com/v1/marine?latitude=5.55769&longitude=95.28514&daily=wave_height_max&timezone=Asia%2FJakarta&forecast_days=3';
+
+          const [wRes, mRes] = await Promise.all([
+            fetch(weatherUrl, { cache: 'no-store' }),
+            fetch(marineUrl, { cache: 'no-store' }).catch(() => null)
+          ]);
+
+          if (!wRes.ok) throw new Error('HTTP ' + wRes.status);
+          const data = await wRes.json();
+          const mData = mRes && mRes.ok ? await mRes.json().catch(() => null) : null;
+
+          if (data && data.daily && Array.isArray(data.daily.weather_code)) {
+            const labels = ['Hari Ini', 'Besok', 'Lusa'];
+            state.cuaca = labels.map((lbl, i) => {
+              const kondisi = mapWmoCodeToIndo(data.daily.weather_code[i]);
+              const temp = Math.round(data.daily.temperature_2m_max[i] || 0);
+              const windKmh = Math.round(data.daily.wind_speed_10m_max[i] || 0);
+              const windKt = Math.round(windKmh * 0.539957);
+              const wave = mData && mData.daily && Array.isArray(mData.daily.wave_height_max)
+                ? mData.daily.wave_height_max[i]
+                : null;
+              const waveText = wave !== null && !isNaN(wave) ? `Gel. ±${Number(wave).toFixed(1)} m` : 'Gel. —';
+              return {
+                waktu: lbl,
+                kondisi,
+                detail: `${waveText} • Angin ±${windKt} kt • ${temp}°C`
+              };
+            });
+            renderRightMonitoring();
+            if (badge) badge.textContent = 'Live • Open-Meteo & Marine';
+          }
+        } catch (err) {
+          console.warn('Weather API fallback:', err);
+          if (badge) badge.textContent = 'Fallback • Offline';
+        }
+      }
+
+      function getGasUrl() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const fromQuery = params.get('api');
+          if (fromQuery) return fromQuery.trim();
+        } catch (e) {
+          // Ignore URL parsing issues
+        }
+        try {
+          const saved = localStorage.getItem(GAS_URL_KEY);
+          if (saved) return saved.trim();
+        } catch (e) {
+          // Ignore storage issues
+        }
+        return HARDCODED_GAS_URL || '';
+      }
+
+      function updateSyncBadge(label, isOk) {
+        const lbl = document.getElementById('syncBtnLabel');
+        const btn = document.getElementById('btnSyncSheet');
+        if (lbl) lbl.textContent = label;
+        if (btn) {
+          btn.className = isOk
+            ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-400 hover:bg-emerald-300 text-slate-950 shadow-xs transition cursor-pointer'
+            : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-xs transition cursor-pointer';
+        }
+      }
+
+      async function fetchFromGoogleSheets(silent = false) {
+        const gasUrl = getGasUrl();
+        if (!gasUrl) {
+          updateSyncBadge('Sync GSheet', false);
+          if (!silent) showToast('URL Google Sheets belum terpasang di HARDCODED_GAS_URL atau ?api=...');
+          return;
+        }
+
+        updateSyncBadge('Syncing...', true);
+        try {
+          const response = await fetch(gasUrl, { cache: 'no-store' });
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          const payload = await response.json();
+
+          if (payload && payload.ok) {
+            if (Array.isArray(payload.trips) && payload.trips.length) state.trips = payload.trips;
+            if (payload.vehSummary && typeof payload.vehSummary === 'object') state.vehSummary = payload.vehSummary;
+            if (Array.isArray(payload.yoy) && payload.yoy.length) state.yoy = payload.yoy;
+            if (payload.trend && payload.trend.pnp) state.trend = payload.trend;
+            if (Array.isArray(payload.parkirInap) && payload.parkirInap.length) state.parkirInap = payload.parkirInap;
+            if (Array.isArray(payload.bufferZone) && payload.bufferZone.length) state.bufferZone = payload.bufferZone;
+            if (Array.isArray(payload.keluhan) && payload.keluhan.length) state.keluhan = payload.keluhan;
+            if (Array.isArray(payload.kecelakaan) && payload.kecelakaan.length) state.kecelakaan = payload.kecelakaan;
+            if (payload.aduan && payload.aduan.ok !== false && payload.aduan.counts) {
+              cekAduanBaru(payload.aduan);
+              state.aduan = payload.aduan;
+            } else if (payload.aduan && payload.aduan.ok === false) {
+              console.warn('Aduan GForm error:', payload.aduan.error);
+            }
+
+            saveState();
+            renderAll();
+            const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            updateSyncBadge(`Live ${nowStr}`, true);
+            if (!silent) showToast(`Data Google Sheets tersinkron (${nowStr} WIB).`);
+          } else {
+            throw new Error((payload && payload.error) || 'Format JSON tidak sesuai');
+          }
+        } catch (err) {
+          console.error('Sync GSheet error:', err);
+          updateSyncBadge('Sync Error', false);
+          if (!silent) showToast('Gagal menarik data GSheet: ' + err.message);
+        }
+      }
+
+      function setupAutoRefresh() {
+        clearInterval(autoRefreshTimer);
+        const chk = document.getElementById('chkAutoRefresh');
+        if (getGasUrl() && (!chk || chk.checked)) {
+          autoRefreshTimer = setInterval(() => fetchFromGoogleSheets(true), 60000);
+        }
+      }
+
+      function cloneDefault() {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return cloneDefault();
+          const parsed = JSON.parse(raw);
+          return Object.assign(cloneDefault(), parsed);
+        } catch (e) {
+          return cloneDefault();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage quota issues
+        }
+      }
+
+      function formatNumber(num) {
+        return Number(num || 0).toLocaleString('id-ID');
+      }
+
+      function showToast(msg) {
+        const banner = document.getElementById('toastBanner');
+        const text = document.getElementById('toastMessage');
+        text.textContent = msg;
+        banner.classList.remove('hidden');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          banner.classList.add('hidden');
+        }, 2800);
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // 1. Render Jml Trip dan Pnp Table
+      function renderTrips() {
+        const tbody = document.getElementById('tripPnpTableBody');
+        const badge = document.getElementById('badgeTripDay');
+        const activeCode = state.activeDay || 'H-1';
+        const activeDate = DAY_DATE_MAP[activeCode] || '24 Des';
+        if (badge) {
+          badge.textContent = `${activeCode} (${activeDate})`;
+        }
+
+        tbody.innerHTML = state.trips.map((row) => {
+          const isPuloAceh = row.id === 'pulo_aceh';
+          const rowBg = isPuloAceh ? 'bg-sky-50/70' : 'bg-white hover:bg-slate-50';
+          const cepatCell = row.cepatTrip > 0
+            ? `<span class="font-bold text-slate-900">${formatNumber(row.cepatTrip)} Trip</span> <span class="text-slate-400">|</span> <span class="font-semibold text-sky-700">${formatNumber(row.cepatPnp)} Pnp</span>`
+            : `<span class="text-slate-400 font-medium">—</span>`;
+          const asdpCell = row.asdpTrip > 0
+            ? `<span class="font-bold text-slate-900">${formatNumber(row.asdpTrip)} Trip</span> <span class="text-slate-400">|</span> <span class="font-semibold text-indigo-700">${formatNumber(row.asdpPnp)} Pnp</span>`
+            : `<span class="text-slate-400 font-medium">0 Trip</span> <span class="text-slate-400">|</span> <span class="text-slate-500">0 Pnp</span>`;
+
+          return `
+            <tr class="${rowBg}">
+              <td class="py-1.5 px-2.5">
+                <div class="font-bold text-slate-900 leading-tight">${escapeHtml(row.label)}</div>
+                <div class="text-[10px] ${isPuloAceh ? 'text-sky-700 font-semibold' : 'text-slate-500'} leading-tight">${escapeHtml(row.sublabel)}</div>
+              </td>
+              <td class="py-1.5 px-2 text-center border-l border-slate-200">${cepatCell}</td>
+              <td class="py-1.5 px-2 text-center border-l border-slate-200">${asdpCell}</td>
+            </tr>
+          `;
+        }).join('');
+
+        const vehBar = document.getElementById('vehSummaryBar');
+        if (vehBar) {
+          const vs = state.vehSummary || {};
+          const brktR2 = (vs.berangkat && vs.berangkat.r2) || 0;
+          const brktR4 = (vs.berangkat && vs.berangkat.r4) || 0;
+          const tibaR2 = (vs.tiba && vs.tiba.r2) || 0;
+          const tibaR4 = (vs.tiba && vs.tiba.r4) || 0;
+          vehBar.innerHTML = `
+            <span class="font-bold text-slate-600 uppercase tracking-wide">Kendaraan</span>
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+              <span class="text-slate-700">Brkt: <strong class="text-sky-700">${formatNumber(brktR2)} R2</strong> <span class="text-slate-400">•</span> <strong class="text-sky-700">${formatNumber(brktR4)} R4+</strong></span>
+              <span class="text-slate-300">|</span>
+              <span class="text-slate-700">Tiba: <strong class="text-indigo-700">${formatNumber(tibaR2)} R2</strong> <span class="text-slate-400">•</span> <strong class="text-indigo-700">${formatNumber(tibaR4)} R4+</strong></span>
+            </div>
+          `;
+        }
+      }
+
+      // 2. Recalculate YoY from 20-day trend arrays based on selected activeDay
+      function getComputedYoy() {
+        const codes = state.trend.codes || [];
+        const activeIdx = codes.indexOf(state.activeDay);
+        if (activeIdx < 0) return state.yoy;
+
+        const sumUpTo = (arr) => {
+          if (!Array.isArray(arr)) return 0;
+          return arr.slice(0, activeIdx + 1).reduce((acc, v) => acc + (Number(v) || 0), 0);
+        };
+        const valAt = (arr) => (Array.isArray(arr) ? Number(arr[activeIdx]) || 0 : 0);
+
+        return ['2026', '2025', '2024'].map((yr) => {
+          const key = 'y' + yr;
+          return {
+            year: yr,
+            pnpDaily: valAt(state.trend.pnp && state.trend.pnp[key]),
+            pnpPeriod: sumUpTo(state.trend.pnp && state.trend.pnp[key]),
+            r2Daily: valAt(state.trend.r2 && state.trend.r2[key]),
+            r2Period: sumUpTo(state.trend.r2 && state.trend.r2[key]),
+            r4Daily: valAt(state.trend.r4 && state.trend.r4[key]),
+            r4Period: sumUpTo(state.trend.r4 && state.trend.r4[key])
+          };
+        });
+      }
+
+      // Rank-based text color: Highest = Green, Middle = Blue, Lowest = Red
+      function getRankColorClasses(rows, key) {
+        const ranked = rows
+          .map((row, idx) => ({ idx, val: Number(row[key]) || 0 }))
+          .sort((a, b) => b.val - a.val);
+
+        const colorByIdx = {};
+        if (ranked[0]) colorByIdx[ranked[0].idx] = 'text-emerald-600 font-extrabold';
+        if (ranked[1]) colorByIdx[ranked[1].idx] = 'text-blue-600 font-bold';
+        if (ranked[2]) colorByIdx[ranked[2].idx] = 'text-rose-600 font-bold';
+        return colorByIdx;
+      }
+
+      // Render YoY Tables (Order: 2026, 2025, 2024) with dynamic rank colors
+      function renderYoyTables() {
+        const activeCode = state.activeDay || 'H-1';
+        const activeDate = DAY_DATE_MAP[activeCode] || '24 Des';
+
+        document.querySelectorAll('.yoy-daily-hdr').forEach((th) => {
+          th.textContent = `Rekap Harian (${activeCode})`;
+        });
+        document.querySelectorAll('.yoy-period-hdr').forEach((th) => {
+          th.textContent = `Periode (18 Des s/d ${activeDate})`;
+        });
+
+        const yoyRows = getComputedYoy();
+
+        const configs = [
+          { elId: 'yoyPnpBody', dailyKey: 'pnpDaily', periodKey: 'pnpPeriod' },
+          { elId: 'yoyR2Body', dailyKey: 'r2Daily', periodKey: 'r2Period' },
+          { elId: 'yoyR4Body', dailyKey: 'r4Daily', periodKey: 'r4Period' }
+        ];
+
+        configs.forEach(({ elId, dailyKey, periodKey }) => {
+          const tbody = document.getElementById(elId);
+          const dailyColors = getRankColorClasses(yoyRows, dailyKey);
+          const periodColors = getRankColorClasses(yoyRows, periodKey);
+
+          tbody.innerHTML = yoyRows.map((item, idx) => {
+            const isCurrent = String(item.year) === '2026';
+            return `
+              <tr class="${isCurrent ? 'bg-amber-50/75 font-bold text-slate-950' : 'bg-white text-slate-700'}">
+                <td class="py-1 px-2.5 flex items-center gap-1.5">
+                  <span>${escapeHtml(item.year)}</span>
+                  ${isCurrent ? '<span class="text-[9px] uppercase px-1 py-0.2 rounded bg-amber-200 text-amber-900 font-extrabold">Aktif</span>' : ''}
+                </td>
+                <td class="py-1 px-2.5 text-right border-l border-slate-200 ${dailyColors[idx] || ''}">${formatNumber(item[dailyKey])}</td>
+                <td class="py-1 px-2.5 text-right border-l border-slate-200 ${periodColors[idx] || ''}">${formatNumber(item[periodKey])}</td>
+              </tr>
+            `;
+          }).join('');
+        });
+      }
+
+      // Render 20-Day Calendar Strip (18 Des 2026 - 6 Jan 2027)
+      function renderPoskoCalendarStrip() {
+        const strip = document.getElementById('poskoCalendarStrip');
+        if (!strip) return;
+        const dates = state.trend.dates || [];
+        const codes = state.trend.codes || [];
+        strip.innerHTML = dates.map((d, i) => {
+          const code = codes[i] || '';
+          const dayNum = d.split(' ')[0];
+          const isJan = d.includes('Jan');
+          const isActive = code === state.activeDay;
+          const isMilestone = code === 'H' || code === 'H+7';
+
+          let badgeClass = isJan ? 'text-indigo-700 bg-indigo-100' : 'text-sky-700 bg-sky-100';
+          if (isMilestone) badgeClass = 'text-rose-800 bg-rose-100';
+          if (isActive) badgeClass = 'text-amber-950 bg-amber-300 font-extrabold';
+
+          return `
+            <div class="flex flex-col rounded px-0.5 py-0.5 ${isActive ? 'ring-1 ring-amber-500 bg-amber-50' : ''}">
+              <span class="text-[9px] font-bold text-slate-800 leading-none">${dayNum}</span>
+              <span class="text-[8px] font-semibold ${badgeClass} rounded mt-0.5 leading-tight">${code}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 3. Render Status H/K/M Rows (Parkir INAP & Buffer Zone)
+      function renderStatusGroups() {
+        const buildRow = (groupKey, item) => {
+          const statuses = [
+            { code: 'H', label: 'H', activeClass: 'bg-emerald-600 text-white border-emerald-700 shadow-xs' },
+            { code: 'K', label: 'K', activeClass: 'bg-amber-400 text-slate-950 border-amber-500 shadow-xs' },
+            { code: 'M', label: 'M', activeClass: 'bg-rose-600 text-white border-rose-700 shadow-xs' }
+          ];
+
+          const pillsHtml = statuses.map((st) => {
+            const isSelected = item.status === st.code;
+            const cls = isSelected
+              ? st.activeClass
+              : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200';
+            return `
+              <button
+                type="button"
+                data-group="${groupKey}"
+                data-id="${item.id}"
+                data-status="${st.code}"
+                class="status-pill-btn w-8 h-6 rounded font-extrabold text-[11px] border transition cursor-pointer ${cls}">
+                ${st.label}
+              </button>
+            `;
+          }).join('');
+
+          return `
+            <div class="px-3 py-1.5 flex items-center justify-between gap-2 bg-white hover:bg-slate-50">
+              <span class="font-bold text-slate-800">${escapeHtml(item.label)}</span>
+              <div class="flex items-center gap-1.5">${pillsHtml}</div>
+            </div>
+          `;
+        };
+
+        document.getElementById('parkirInapContainer').innerHTML =
+          state.parkirInap.map((item) => buildRow('parkirInap', item)).join('');
+
+        document.getElementById('bufferZoneContainer').innerHTML =
+          state.bufferZone.map((item) => buildRow('bufferZone', item)).join('');
+
+        document.querySelectorAll('.status-pill-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const grp = btn.getAttribute('data-group');
+            const id = btn.getAttribute('data-id');
+            const status = btn.getAttribute('data-status');
+            const target = state[grp].find((x) => x.id === id);
+            if (target) {
+              target.status = status;
+              saveState();
+              renderStatusGroups();
+              renderSopCallout();
+              showToast(`Status ${target.label} diubah ke [${status}].`);
+            }
+          });
+        });
+      }
+
+      // 4. Update SOP Diversion Banner when Ruas Jalan == 'M'
+      function renderSopCallout() {
+        const ruasJalan = state.bufferZone.find((x) => x.id === 'ruas_jalan');
+        const isRed = ruasJalan && ruasJalan.status === 'M';
+
+        const box = document.getElementById('sopCalloutBox');
+        const badge = document.getElementById('sopBadge');
+        const icon = document.getElementById('sopIcon');
+        const text = document.getElementById('sopText');
+
+        if (isRed) {
+          box.className = 'rounded-lg border-2 border-rose-600 bg-rose-600 text-white px-3 py-2 text-[11px] shadow-md transition-all duration-200';
+          badge.className = 'inline-block font-extrabold uppercase tracking-wide text-[9px] px-1.5 py-0.5 rounded bg-white text-rose-700 mr-1 animate-pulse';
+          badge.textContent = 'REKAYASA LALIN AKTIF';
+          icon.setAttribute('class', 'w-4 h-4 text-white shrink-0 mt-0.5');
+          text.className = 'font-bold text-white';
+          text.innerHTML = 'STATUS RUAS JALAN MERAH: Arus lalu lintas keluar pelabuhan dialihkan ke <strong class="underline decoration-amber-300 text-amber-200">Ruas Jalan Keudah</strong>.';
+        } else {
+          box.className = 'rounded-lg border-2 border-amber-300 bg-amber-50/90 px-3 py-2 text-[11px] shrink-0 transition-all duration-200';
+          badge.className = 'inline-block font-bold uppercase tracking-wide text-[9px] px-1.5 py-0.5 rounded bg-amber-200/80 text-amber-900 mr-1';
+          badge.textContent = 'Catatan';
+          icon.setAttribute('class', 'w-4 h-4 text-amber-700 shrink-0 mt-0.5');
+          text.className = 'font-semibold text-slate-800';
+          text.innerHTML = 'Jika Ruas Jalan Merah, arus lalu lintas keluar pelabuhan diarahkan ke <strong class="underline decoration-rose-600 text-rose-700">Ruas Jalan Keudah</strong>.';
+        }
+      }
+
+      // 5. Render Right Column: Keluhan, Kecelakaan, Cuaca Real-Time
+      function renderRightMonitoring() {
+        const formatCounterBadge = (rawVal, unitLabel) => {
+          const s = String(rawVal ?? '').trim();
+          const lower = s.toLowerCase();
+          if (s === '' || lower === 'nihil') {
+            return { text: 'Nihil', isNihil: true };
+          }
+          const numMatch = s.match(/\d+/);
+          if (numMatch) {
+            const n = parseInt(numMatch[0], 10);
+            if (n <= 0) return { text: 'Nihil', isNihil: true };
+            return { text: `${n} ${unitLabel}`, isNihil: false };
+          }
+          return { text: s, isNihil: false };
+        };
+
+        renderAduanHeader();
+        const aduanView = getAduanView();
+        if (aduanView) {
+          // Mode GForm: jumlah per tanggal acuan + total periode, uraian = aduan terbaru (maks 2 baris)
+          document.getElementById('keluhanTableBody').innerHTML = aduanView.rows.map((r) => {
+            const pill = r.daily > 0
+              ? `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border bg-rose-50 text-rose-700 border-rose-200 whitespace-nowrap">${formatNumber(r.daily)} Aduan</span>`
+              : '<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold border bg-emerald-50 text-emerald-700 border-emerald-200">Nihil</span>';
+            let uraian = '<span class="text-slate-400">-</span>';
+            if (r.latest) {
+              uraian = `
+                <div class="line-clamp-2 leading-snug" title="${escapeHtml(r.latest.jam + ' · ' + r.latest.teks)}">
+                  <span class="font-bold text-slate-800 tabular-nums">${escapeHtml(r.latest.jam)}</span>
+                  <span class="text-slate-400">·</span> ${escapeHtml(r.latest.teks)}
+                </div>`;
+            } else if (r.daily > 0) {
+              uraian = '<span class="text-slate-400 italic">Detail di GSheet aduan</span>';
+            }
+            return `
+              <tr class="bg-white hover:bg-slate-50">
+                <td class="py-1.5 px-2.5 font-semibold text-slate-800">${escapeHtml(r.cat)}</td>
+                <td class="py-1.5 px-2 text-center border-l border-slate-200">
+                  ${pill}
+                  <div class="text-[9px] text-slate-400 font-medium mt-0.5 tabular-nums whitespace-nowrap">Periode: ${formatNumber(r.period)}</div>
+                </td>
+                <td class="py-1.5 px-2.5 text-slate-600 border-l border-slate-200">${uraian}</td>
+              </tr>
+            `;
+          }).join('');
+        } else document.getElementById('keluhanTableBody').innerHTML = state.keluhan.map((item) => {
+          const badge = formatCounterBadge(item.status, 'Aduan');
+          const pillCls = badge.isNihil
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : 'bg-rose-50 text-rose-700 border-rose-200 font-bold';
+          return `
+            <tr class="bg-white hover:bg-slate-50">
+              <td class="py-1.5 px-2.5 font-semibold text-slate-800">${escapeHtml(item.kategori)}</td>
+              <td class="py-1.5 px-2 text-center border-l border-slate-200">
+                <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold border ${pillCls}">
+                  ${escapeHtml(badge.text)}
+                </span>
+              </td>
+              <td class="py-1.5 px-2.5 text-slate-600 border-l border-slate-200">${escapeHtml(item.uraian)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        document.getElementById('kecelakaanTableBody').innerHTML = state.kecelakaan.map((item) => {
+          const badge = formatCounterBadge(item.kejadian, 'Kejadian');
+          const pillCls = badge.isNihil
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : 'bg-rose-600 text-white border-rose-700 font-bold';
+          return `
+            <tr class="bg-white hover:bg-slate-50">
+              <td class="py-1.5 px-2.5 font-semibold text-slate-800">${escapeHtml(item.area)}</td>
+              <td class="py-1.5 px-2 text-center border-l border-slate-200">
+                <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold border ${pillCls}">
+                  ${escapeHtml(badge.text)}
+                </span>
+              </td>
+              <td class="py-1.5 px-2.5 text-slate-600 border-l border-slate-200">${escapeHtml(item.keterangan)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        document.getElementById('cuacaContainer').innerHTML = state.cuaca.map((w) => {
+          const kLower = String(w.kondisi).toLowerCase();
+          let iconHtml = `
+            <svg class="w-6 h-6 text-amber-500 mx-auto" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>`;
+          if (kLower.includes('hujan')) {
+            iconHtml = `
+              <svg class="w-6 h-6 text-sky-600 mx-auto" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15zm5 4v2m4-2v2m4-2v2" />
+              </svg>`;
+          } else if (kLower.includes('berawan')) {
+            iconHtml = `
+              <svg class="w-6 h-6 text-slate-500 mx-auto" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+              </svg>`;
+          }
+
+          return `
+            <div class="p-2.5 text-center bg-white hover:bg-slate-50 flex flex-col justify-center">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">${escapeHtml(w.waktu)}</div>
+              <div class="my-0.5">${iconHtml}</div>
+              <div class="font-bold text-slate-900 text-xs mt-1">${escapeHtml(w.kondisi)}</div>
+              <div class="text-[10px] text-slate-600 leading-tight mt-0.5">${escapeHtml(w.detail)}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 6. Render Chart.js Multi-Year Line Chart
+      function renderTrendChart() {
+        const ctx = document.getElementById('litaruTrendChart');
+        if (!ctx || typeof Chart === 'undefined') return;
+
+        const metricKey = state.chartMetric || 'pnp';
+        const series = state.trend[metricKey] || state.trend.pnp;
+        const labels = state.trend.dates.map((d, i) => `${d} (${state.trend.codes[i]})`);
+
+        // Update active metric button styling
+        document.querySelectorAll('.chart-metric-btn').forEach((btn) => {
+          const isAct = btn.getAttribute('data-metric') === metricKey;
+          btn.className = isAct
+            ? 'chart-metric-btn px-2 py-0.5 rounded font-semibold bg-sky-500 text-white cursor-pointer'
+            : 'chart-metric-btn px-2 py-0.5 rounded font-semibold text-sky-100 hover:bg-white/10 cursor-pointer';
+        });
+
+        // Replace 0 on future dates (after activeDay index) with null so 2026 line stops cleanly
+        const activeIdx = state.trend.codes.indexOf(state.activeDay);
+        const cutoffIdx = activeIdx >= 0 ? activeIdx : 6;
+        const data2026 = series.y2026.map((v, idx) => (idx > cutoffIdx && Number(v) === 0 ? null : v));
+
+        const datasets = [
+          {
+            label: '2026 (LITARU)',
+            data: data2026,
+            borderColor: '#16A34A',
+            backgroundColor: 'rgba(22, 163, 74, 0.14)',
+            borderWidth: 3,
+            pointRadius: 4,
+            pointBackgroundColor: '#16A34A',
+            fill: true,
+            tension: 0.32
+          },
+          {
+            label: '2025',
+            data: series.y2025,
+            borderColor: '#DC2626',
+            backgroundColor: 'rgba(220, 38, 38, 0.10)',
+            borderWidth: 2.2,
+            pointRadius: 3,
+            pointBackgroundColor: '#DC2626',
+            tension: 0.32
+          },
+          {
+            label: '2024',
+            data: series.y2024,
+            borderColor: '#2563EB',
+            backgroundColor: 'rgba(37, 99, 235, 0.08)',
+            borderWidth: 2,
+            borderDash: [4, 4],
+            pointRadius: 2.5,
+            pointBackgroundColor: '#2563EB',
+            tension: 0.32
+          }
+        ];
+
+        if (trendChartInstance) {
+          trendChartInstance.data.labels = labels;
+          trendChartInstance.data.datasets = datasets;
+          trendChartInstance.update();
+          return;
+        }
+
+        trendChartInstance = new Chart(ctx, {
+          type: 'line',
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: {
+                position: 'top',
+                labels: {
+                  boxWidth: 12,
+                  boxHeight: 2,
+                  font: { family: 'Inter', size: 10, weight: '600' },
+                  color: '#334155',
+                  padding: 8
+                }
+              },
+              tooltip: {
+                backgroundColor: '#0F294A',
+                titleFont: { family: 'Inter', size: 11, weight: '700' },
+                bodyFont: { family: 'Inter', size: 11 },
+                padding: 8
+              }
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: {
+                  font: { family: 'Inter', size: 9, weight: '600' },
+                  color: '#475569',
+                  maxRotation: 0
+                }
+              },
+              y: {
+                beginAtZero: true,
+                grid: { color: '#E2E8F0' },
+                ticks: {
+                  font: { family: 'Inter', size: 9 },
+                  color: '#64748B',
+                  callback: (val) => Number(val).toLocaleString('id-ID')
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // 6b. JADWAL KAPAL — compact card (kolom kiri) + modal lengkap
+      let jadwalState = { brkt: [], tiba: [], tanggal: null, source: 'loading', loaded: false };
+      let jadwalClockTimer = null;
+      let jadwalIdleTimer = null;
+      let jadwalFitRaf = null;
+
+      function getJadwalUrl() {
+        try {
+          const fromQuery = new URLSearchParams(window.location.search).get('jadwal');
+          if (fromQuery) return fromQuery.trim();
+        } catch (e) {
+          // Ignore URL parsing issues
+        }
+        return JADWAL_API_URL || '';
+      }
+
+      function parseJamToMin(raw) {
+        const m = String(raw ?? '').match(/(\d{1,2})\s*[.:]\s*(\d{2})/);
+        if (!m) return null;
+        return Number(m[1]) * 60 + Number(m[2]);
+      }
+
+      function minToJam(min) {
+        const t = ((Math.round(min) % 1440) + 1440) % 1440;
+        return String(Math.floor(t / 60)).padStart(2, '0') + '.' + String(t % 60).padStart(2, '0');
+      }
+
+      function getNowMin() {
+        const d = new Date();
+        return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
+      }
+
+      function fmtCountdown(diffMin) {
+        const m = Math.max(0, Math.ceil(diffMin));
+        if (m < 60) return `${m} mnt`;
+        const h = Math.floor(m / 60);
+        const r = m % 60;
+        return r ? `${h}j ${r}m` : `${h} jam`;
+      }
+
+      // "12/20/2026 0:54:54" (format Apps Script: bulan/tanggal/tahun) -> Date
+      function parseApiTanggal(raw) {
+        const m = String(raw ?? '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+        if (!m) return null;
+        let mon = Number(m[1]);
+        let day = Number(m[2]);
+        if (mon > 12) { const t = mon; mon = day; day = t; }
+        const d = new Date(Number(m[3]), mon - 1, day, Number(m[4]), Number(m[5]), Number(m[6] || 0));
+        return isNaN(d.getTime()) ? null : d;
+      }
+
+      function normalizeJadwal(rows) {
+        const brkt = [];
+        const tiba = [];
+        (rows || []).forEach((r) => {
+          const dep = parseJamToMin(r['Jam']);
+          if (dep === null) return;
+          const jenisRaw = String(r['Jenis Kapal'] ?? '').trim();
+          const jenis = jenisRaw.toLowerCase().includes('cepat') ? 'cepat' : 'roro';
+          const item = {
+            nama: String(r['Nama Kapal'] ?? '-').trim() || '-',
+            jenis,
+            jenisLabel: jenisRaw || (jenis === 'cepat' ? 'Kapal Cepat' : 'Feri RoRo'),
+            dep
+          };
+          // Tujuan "Ulee Lheue" = kapal dari Balohan menuju Ulee Lheue (kedatangan); selain itu = keberangkatan dari Ulee Lheue
+          if (String(r['Tujuan'] ?? '').toLowerCase().includes('ulee')) {
+            tiba.push(Object.assign(item, { arr: dep + (DURASI_LAYAR_MENIT[jenis] || 120) }));
+          } else {
+            brkt.push(item);
+          }
+        });
+        brkt.sort((a, b) => a.dep - b.dep);
+        tiba.sort((a, b) => a.arr - b.arr);
+        return { brkt, tiba };
+      }
+
+      // Status tiap baris terhadap jam sekarang: past | sailing (khusus kedatangan) | upcoming, plus penanda "berikutnya"
+      function withStatus(list, isTiba, nowMin) {
+        let nextFound = false;
+        return list.map((it) => {
+          const t = isTiba ? it.arr : it.dep;
+          let st = 'upcoming';
+          if (t <= nowMin) st = 'past';
+          else if (isTiba && it.dep <= nowMin) st = 'sailing';
+          let isNext = false;
+          if (st !== 'past' && !nextFound) { isNext = true; nextFound = true; }
+          return Object.assign({}, it, { t, st, isNext });
+        });
+      }
+
+      function jenisBadge(r, compact) {
+        const isCepat = r.jenis === 'cepat';
+        const label = compact ? (isCepat ? 'Cepat' : 'RoRo') : r.jenisLabel;
+        const cls = isCepat ? 'bg-sky-50 text-sky-700 border-sky-200' : 'bg-indigo-50 text-indigo-700 border-indigo-200';
+        const size = compact ? 'text-[9px] px-1.5 py-px' : 'text-[11px] px-2 py-0.5';
+        return `<span class="inline-block rounded font-bold border whitespace-nowrap ${size} ${cls}">${escapeHtml(label)}</span>`;
+      }
+
+      function jadwalBadgeInfo() {
+        const jam = jadwalState.tanggal
+          ? jadwalState.tanggal.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+          : '';
+        if (jadwalState.source === 'loading') {
+          return { text: 'Memuat…', cls: 'bg-white/10 text-sky-200 border-white/15', title: '' };
+        }
+        if (jadwalState.source === 'error') {
+          return { text: 'Gagal memuat', cls: 'bg-rose-500/25 text-rose-100 border-rose-400/40', title: 'API jadwal tidak bisa diakses dan belum ada data tersimpan.' };
+        }
+        if (jadwalState.source === 'cache') {
+          return { text: `Offline${jam ? ' • ' + jam : ''}`, cls: 'bg-rose-500/25 text-rose-100 border-rose-400/40', title: 'API jadwal tidak bisa diakses; menampilkan data terakhir yang tersimpan.' };
+        }
+        const ageMin = jadwalState.tanggal ? (Date.now() - jadwalState.tanggal.getTime()) / 60000 : 0;
+        if (ageMin > JADWAL_STALE_MENIT) {
+          return { text: `Data ${jam} (lama)`, cls: 'bg-amber-400/25 text-amber-100 border-amber-300/40', title: 'Data dari API tidak berubah lebih dari 30 menit. Pastikan JADWAL_API_URL memakai URL /exec, bukan link echo.' };
+        }
+        return { text: jam ? `Update ${jam}` : 'Live', cls: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30', title: 'Data jadwal tersinkron dari Google Sheets.' };
+      }
+
+      function renderJadwalCompact() {
+        const nowMin = getNowMin();
+        const badge = document.getElementById('jadwalSourceBadge');
+        if (badge) {
+          const b = jadwalBadgeInfo();
+          badge.textContent = b.text;
+          badge.title = b.title;
+          badge.className = `text-[10px] font-semibold px-1.5 py-0.5 rounded border tabular-nums whitespace-nowrap ${b.cls}`;
+        }
+
+        [
+          { key: 'brkt', listId: 'jadwalListBrkt', infoId: 'jadwalInfoBrkt', isTiba: false },
+          { key: 'tiba', listId: 'jadwalListTiba', infoId: 'jadwalInfoTiba', isTiba: true }
+        ].forEach(({ key, listId, infoId, isTiba }) => {
+          const ul = document.getElementById(listId);
+          const info = document.getElementById(infoId);
+          if (!ul) return;
+          const rows = withStatus(jadwalState[key], isTiba, nowMin);
+
+          if (!rows.length) {
+            const msg = jadwalState.source === 'loading' ? 'Memuat jadwal…' : 'Belum ada data jadwal';
+            ul.innerHTML = `<li class="flex-1 flex items-center justify-center text-[11px] text-slate-400 py-2">${msg}</li>`;
+            if (info) info.textContent = '';
+            return;
+          }
+
+          ul.innerHTML = rows.map((r) => {
+            let rowCls = 'bg-white';
+            let dotCls = 'bg-slate-300';
+            let timeCls = 'text-slate-900';
+            let nameCls = 'text-slate-700';
+            if (r.st === 'past') {
+              rowCls = 'bg-white opacity-45';
+              timeCls = 'text-slate-400';
+              nameCls = 'text-slate-400';
+            } else if (r.st === 'sailing') {
+              dotCls = 'bg-sky-500 animate-pulse';
+              timeCls = 'text-sky-700';
+            } else {
+              dotCls = 'bg-emerald-500';
+            }
+            if (r.isNext) {
+              rowCls = 'bg-amber-50 shadow-[inset_3px_0_0_#F59E0B]';
+              if (r.st !== 'sailing') dotCls = 'bg-amber-500';
+              nameCls = 'text-slate-900';
+            }
+            const tag = r.st === 'sailing'
+              ? '<span class="inline-block rounded font-bold text-[9px] px-1.5 py-px bg-sky-600 text-white whitespace-nowrap">Berlayar</span>'
+              : jenisBadge(r, true);
+            const title = isTiba
+              ? `${r.nama} • berangkat Balohan ${minToJam(r.dep)} • estimasi tiba ${minToJam(r.arr)}`
+              : `${r.nama} • berangkat ${minToJam(r.dep)} ke Balohan`;
+            return `
+              <li class="jadwal-row flex items-center gap-2 px-2.5 border-b border-slate-100 ${rowCls}" data-state="${r.st}" title="${escapeHtml(title)}">
+                <span class="w-1.5 h-1.5 rounded-full shrink-0 ${dotCls}"></span>
+                <span class="font-display font-extrabold text-[13px] tabular-nums shrink-0 ${timeCls}">${minToJam(r.t)}</span>
+                <span class="flex-1 min-w-0 truncate text-[11px] font-semibold ${nameCls}">${escapeHtml(r.nama)}</span>
+                ${tag}
+              </li>
+            `;
+          }).join('');
+
+          if (info) {
+            const next = rows.find((r) => r.isNext);
+            info.innerHTML = next
+              ? `${next.st === 'sailing' ? 'tiba' : 'berikutnya'} <b class="font-bold text-slate-800">${fmtCountdown(next.t - nowMin)}</b>`
+              : '<span class="font-semibold text-emerald-700">selesai hari ini</span>';
+          }
+        });
+
+        fitJadwalLists();
+      }
+
+      // Tampilkan sebanyak mungkin baris utuh: geser daftar ke jadwal berikutnya dan sembunyikan baris yang terpotong.
+      function fitJadwalLists() {
+        ['jadwalListBrkt', 'jadwalListTiba'].forEach((id) => {
+          const ul = document.getElementById(id);
+          if (!ul) return;
+          const items = Array.from(ul.querySelectorAll('.jadwal-row'));
+          ul.scrollTop = 0;
+          items.forEach((li) => { li.style.visibility = ''; });
+          if (!items.length) return;
+
+          const viewH = ul.clientHeight;
+          const rowH = items[0].offsetHeight || 26;
+          const capacity = Math.max(1, Math.floor((viewH + 1) / rowH));
+          let target = items.findIndex((li) => li.dataset.state !== 'past');
+          if (target < 0) target = items.length - 1;
+          // Kalau muat >= 3 baris, sisakan 1 jadwal yang baru lewat sebagai konteks
+          const start = capacity >= 3 ? Math.max(0, target - 1) : target;
+          const maxScroll = Math.max(0, ul.scrollHeight - viewH);
+          ul.scrollTop = Math.min(items[start].offsetTop, maxScroll);
+
+          const st = ul.scrollTop;
+          items.forEach((li) => {
+            const top = li.offsetTop - st;
+            const bottom = top + li.offsetHeight;
+            li.style.visibility = top >= -1 && bottom <= viewH + 1 ? '' : 'hidden';
+          });
+        });
+      }
+
+      function scheduleFitJadwal() {
+        if (jadwalFitRaf) cancelAnimationFrame(jadwalFitRaf);
+        jadwalFitRaf = requestAnimationFrame(() => {
+          jadwalFitRaf = null;
+          fitJadwalLists();
+        });
+      }
+
+      function renderJadwalModal() {
+        const nowMin = getNowMin();
+        const dateEl = document.getElementById('jadwalModalDate');
+        if (dateEl) {
+          dateEl.textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        }
+        const srcEl = document.getElementById('jadwalModalSource');
+        if (srcEl) {
+          const b = jadwalBadgeInfo();
+          srcEl.textContent = b.text;
+          srcEl.title = b.title;
+        }
+        const durEl = document.getElementById('jadwalDurasiNote');
+        if (durEl) {
+          durEl.textContent = `• Jam tiba = jam berangkat dari Balohan + durasi (RoRo ±${fmtCountdown(DURASI_LAYAR_MENIT.roro)}, Kapal Cepat ±${fmtCountdown(DURASI_LAYAR_MENIT.cepat)})`;
+        }
+
+        [
+          { key: 'brkt', tbodyId: 'jadwalTableBrkt', sumId: 'jadwalSummaryBrkt', isTiba: false },
+          { key: 'tiba', tbodyId: 'jadwalTableTiba', sumId: 'jadwalSummaryTiba', isTiba: true }
+        ].forEach(({ key, tbodyId, sumId, isTiba }) => {
+          const tbody = document.getElementById(tbodyId);
+          const sum = document.getElementById(sumId);
+          if (!tbody) return;
+          const rows = withStatus(jadwalState[key], isTiba, nowMin);
+
+          if (!rows.length) {
+            const msg = jadwalState.source === 'loading' ? 'Memuat jadwal…' : 'Belum ada data jadwal dari API.';
+            tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">${msg}</td></tr>`;
+            if (sum) sum.textContent = '';
+            return;
+          }
+
+          tbody.innerHTML = rows.map((r, i) => {
+            let rowCls = 'bg-white';
+            let chip = '<span class="inline-block rounded-full px-2 py-0.5 text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Terjadwal</span>';
+            if (r.st === 'past') {
+              rowCls = 'bg-white opacity-50';
+              chip = `<span class="inline-block rounded-full px-2 py-0.5 text-[10px] font-bold bg-slate-100 text-slate-500 border border-slate-200">${isTiba ? 'Sudah Tiba' : 'Sudah Berangkat'}</span>`;
+            } else if (r.st === 'sailing') {
+              chip = '<span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold bg-sky-600 text-white"><span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>Dalam Pelayaran</span>';
+            } else if (r.isNext) {
+              chip = `<span class="inline-block rounded-full px-2 py-0.5 text-[10px] font-bold bg-amber-400 text-slate-950 whitespace-nowrap">Berikutnya • ${fmtCountdown(r.t - nowMin)}</span>`;
+            }
+            if (r.isNext) rowCls = 'bg-amber-50 shadow-[inset_4px_0_0_#F59E0B]';
+            const sub = isTiba
+              ? `<div class="text-[10px] text-slate-500 font-medium tabular-nums">brkt Balohan ${minToJam(r.dep)}</div>`
+              : '';
+            return `
+              <tr class="${rowCls}">
+                <td class="py-2 px-3 text-center">
+                  <span class="inline-flex w-6 h-6 items-center justify-center rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">${i + 1}</span>
+                </td>
+                <td class="py-2 px-3">
+                  <div class="font-display text-lg font-extrabold text-[#0F294A] tabular-nums leading-tight">${minToJam(r.t)}</div>
+                  ${sub}
+                </td>
+                <td class="py-2 px-3 font-bold text-slate-900 text-[13px] whitespace-nowrap">${escapeHtml(r.nama)}</td>
+                <td class="py-2 px-3">${jenisBadge(r, false)}</td>
+                <td class="py-2 px-3 text-right whitespace-nowrap">${chip}</td>
+              </tr>
+            `;
+          }).join('');
+
+          if (sum) {
+            const sisa = rows.filter((r) => r.st !== 'past').length;
+            sum.innerHTML = `${rows.length} jadwal<br/><span class="${sisa ? 'text-amber-700' : 'text-emerald-700'}">${sisa ? sisa + ' tersisa' : 'selesai hari ini'}</span>`;
+          }
+        });
+      }
+
+      function isJadwalModalOpen() {
+        const m = document.getElementById('jadwalModal');
+        return !!m && !m.classList.contains('hidden');
+      }
+
+      function renderJadwal() {
+        renderJadwalCompact();
+        if (isJadwalModalOpen()) renderJadwalModal();
+      }
+
+      function updateJadwalModalClock() {
+        const el = document.getElementById('jadwalModalClock');
+        if (!el) return;
+        const d = new Date();
+        el.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':');
+      }
+
+      function resetJadwalIdle() {
+        clearTimeout(jadwalIdleTimer);
+        jadwalIdleTimer = setTimeout(closeJadwalModal, JADWAL_MODAL_AUTOCLOSE_MS);
+      }
+
+      function openJadwalModal() {
+        const m = document.getElementById('jadwalModal');
+        if (!m) return;
+        renderJadwalModal();
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        updateJadwalModalClock();
+        clearInterval(jadwalClockTimer);
+        jadwalClockTimer = setInterval(updateJadwalModalClock, 1000);
+        resetJadwalIdle();
+        const closeBtn = document.getElementById('btnCloseJadwal');
+        if (closeBtn) closeBtn.focus();
+      }
+
+      function closeJadwalModal() {
+        const m = document.getElementById('jadwalModal');
+        if (!m || m.classList.contains('hidden')) return;
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+        clearInterval(jadwalClockTimer);
+        clearTimeout(jadwalIdleTimer);
+      }
+
+      function applyJadwalPayload(payload, source) {
+        const norm = normalizeJadwal(payload.data);
+        jadwalState.brkt = norm.brkt;
+        jadwalState.tiba = norm.tiba;
+        jadwalState.tanggal = parseApiTanggal(payload.tanggal);
+        jadwalState.source = source;
+        jadwalState.loaded = true;
+        renderJadwal();
+      }
+
+      async function fetchJadwalKapal() {
+        const url = getJadwalUrl();
+        if (!url) {
+          jadwalState.source = jadwalState.loaded ? 'cache' : 'error';
+          renderJadwal();
+          return;
+        }
+        try {
+          const res = await fetch(url, { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const payload = await res.json();
+          if (!payload || String(payload.status).toLowerCase() !== 'success' || !Array.isArray(payload.data)) {
+            throw new Error('Format JSON jadwal tidak sesuai');
+          }
+          applyJadwalPayload(payload, 'live');
+          try {
+            localStorage.setItem(JADWAL_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), payload }));
+          } catch (e) {
+            // Ignore storage issues
+          }
+        } catch (err) {
+          console.warn('Jadwal kapal fallback:', err);
+          if (jadwalState.loaded) {
+            jadwalState.source = 'cache';
+            renderJadwal();
+            return;
+          }
+          try {
+            const cached = JSON.parse(localStorage.getItem(JADWAL_CACHE_KEY) || 'null');
+            if (cached && cached.payload) {
+              applyJadwalPayload(cached.payload, 'cache');
+              return;
+            }
+          } catch (e) {
+            // Ignore storage issues
+          }
+          jadwalState.source = 'error';
+          renderJadwal();
+        }
+      }
+
+      // 6c. ADUAN MASYARAKAT — tabel keluhan mengikuti tanggal acuan + modal daftar aduan
+      let aduanLastSeenId = null;
+      let aduanPulseTimer = null;
+      let aduanIdleTimer = null;
+      let aduanFilter = { scope: 'day', kategori: 'all' };
+
+      function aduanDateKey(idx) {
+        const d = new Date(ADUAN_PERIODE_MULAI.getFullYear(), ADUAN_PERIODE_MULAI.getMonth(), ADUAN_PERIODE_MULAI.getDate() + idx);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function aduanDateLabel(key) {
+        const p = String(key || '').split('-').map(Number);
+        if (p.length !== 3) return key || '';
+        return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
+      }
+
+      // Hitungan per kategori untuk tanggal acuan & periode 18 Des s/d tanggal acuan
+      function getAduanView() {
+        const ad = state.aduan;
+        if (!ad || !ad.counts) return null;
+        const codes = (state.trend && state.trend.codes) || [];
+        let idx = codes.indexOf(state.activeDay);
+        if (idx < 0) idx = 0;
+        const dayKey = aduanDateKey(idx);
+        const periodKeys = [];
+        for (let i = 0; i <= idx; i++) periodKeys.push(aduanDateKey(i));
+        const items = (Array.isArray(ad.items) ? ad.items.slice() : []).sort((a, b) => (b.id || 0) - (a.id || 0));
+        const countOf = (key, cat) => Number((ad.counts[key] || {})[cat]) || 0;
+
+        const rows = KATEGORI_ADUAN.map((cat) => ({
+          cat,
+          daily: countOf(dayKey, cat),
+          period: periodKeys.reduce((sum, k) => sum + countOf(k, cat), 0),
+          latest: items.find((it) => it.tgl === dayKey && it.kategori === cat) || null
+        }));
+        return {
+          idx,
+          dayKey,
+          periodKeys,
+          items,
+          rows,
+          dailyTotal: rows.reduce((s, r) => s + r.daily, 0),
+          periodTotal: rows.reduce((s, r) => s + r.period, 0)
+        };
+      }
+
+      function aduanUpdatedInfo() {
+        const ad = state.aduan;
+        const d = ad && ad.updatedAt ? new Date(ad.updatedAt) : null;
+        if (!d || isNaN(d.getTime())) return { jam: '', stale: false };
+        return {
+          jam: d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+          stale: (Date.now() - d.getTime()) / 60000 > ADUAN_STALE_MENIT
+        };
+      }
+
+      function renderAduanHeader() {
+        const badge = document.getElementById('aduanSourceBadge');
+        const btn = document.getElementById('btnOpenAduan');
+        if (!badge) return;
+        const connected = !!(state.aduan && state.aduan.counts);
+        if (btn) btn.classList.toggle('hidden', !connected);
+        const pulse = aduanPulseTimer ? ' animate-pulse' : '';
+        if (!connected) {
+          badge.className = 'text-[10px] text-sky-200';
+          badge.textContent = 'Posko Manual';
+          badge.title = '';
+          return;
+        }
+        const info = aduanUpdatedInfo();
+        badge.textContent = `GForm${info.jam ? ' • ' + info.jam : ''}`;
+        badge.title = info.stale
+          ? 'Data aduan tidak ter-update lebih dari 10 menit. Cek tombol Sync GSheet / koneksi.'
+          : 'Jumlah aduan tersinkron dari Google Form aduan masyarakat.';
+        badge.className = `text-[10px] font-semibold px-1.5 py-0.5 rounded border tabular-nums whitespace-nowrap ${info.stale
+          ? 'bg-amber-400/25 text-amber-100 border-amber-300/40'
+          : 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30'}${pulse}`;
+      }
+
+      // Notifikasi singkat bila ada aduan baru sejak tarikan data sebelumnya (tidak muncul saat halaman baru dibuka)
+      function cekAduanBaru(ad) {
+        const items = Array.isArray(ad.items) ? ad.items : [];
+        const newest = items.reduce((m, it) => Math.max(m, Number(it.id) || 0), 0);
+        if (aduanLastSeenId !== null && newest > aduanLastSeenId) {
+          const baru = items.filter((it) => (Number(it.id) || 0) > aduanLastSeenId);
+          const top = baru.sort((a, b) => b.id - a.id)[0];
+          setTimeout(() => showToast(`Aduan baru masuk${baru.length > 1 ? ` (${baru.length})` : ''}: ${top.kategori}, ${top.jam} WIB`), 300);
+          clearTimeout(aduanPulseTimer);
+          aduanPulseTimer = setTimeout(() => { aduanPulseTimer = null; renderAduanHeader(); }, 2 * 60 * 1000);
+        }
+        aduanLastSeenId = newest;
+      }
+
+      function aduanKategoriCls(cat) {
+        if (cat === 'Fasilitas Pelabuhan') return 'bg-teal-50 text-teal-700 border-teal-200';
+        if (cat === 'Petugas') return 'bg-violet-50 text-violet-700 border-violet-200';
+        if (cat === 'Operator') return 'bg-orange-50 text-orange-700 border-orange-200';
+        return 'bg-slate-50 text-slate-600 border-slate-200';
+      }
+
+      function renderAduanModal() {
+        const view = getAduanView();
+        const list = document.getElementById('aduanList');
+        if (!list) return;
+        const activeCode = state.activeDay || 'H-7';
+        const activeDate = DAY_DATE_MAP[activeCode] || '';
+        const info = aduanUpdatedInfo();
+
+        document.getElementById('aduanModalSub').textContent =
+          `Tanggal acuan: ${activeDate} (${activeCode})${info.jam ? ' • Update ' + info.jam + ' WIB' : ''}`;
+
+        if (!view) {
+          document.getElementById('aduanModalStats').innerHTML = '';
+          document.getElementById('aduanScopeBtns').innerHTML = '';
+          document.getElementById('aduanCatBtns').innerHTML = '';
+          list.innerHTML = '<li class="py-10 text-center text-slate-400 text-xs">Data aduan GForm belum terhubung.</li>';
+          return;
+        }
+
+        document.getElementById('aduanModalStats').innerHTML = `
+          <div class="font-display text-2xl font-extrabold leading-none">${formatNumber(view.dailyTotal)}</div>
+          <div class="text-[10px] text-sky-200 mt-1">aduan ${escapeHtml(activeDate)} • ${formatNumber(view.periodTotal)} periode</div>`;
+
+        const scopeItems = view.items.filter((it) => (aduanFilter.scope === 'day'
+          ? it.tgl === view.dayKey
+          : view.periodKeys.indexOf(it.tgl) >= 0));
+
+        const scopeBtn = (key, label) => {
+          const act = aduanFilter.scope === key;
+          return `<button type="button" data-aduan-scope="${key}" class="px-2.5 py-1 rounded-md font-semibold cursor-pointer ${act ? 'bg-[#0F294A] text-white' : 'text-slate-600 hover:bg-slate-100'}">${label}</button>`;
+        };
+        document.getElementById('aduanScopeBtns').innerHTML =
+          scopeBtn('day', `Tanggal acuan (${escapeHtml(activeDate)})`) + scopeBtn('period', `Periode 18 Des s/d ${escapeHtml(activeDate)}`);
+
+        const cats = ['all'].concat(KATEGORI_ADUAN);
+        if (scopeItems.some((it) => KATEGORI_ADUAN.indexOf(it.kategori) < 0)) cats.push('Lainnya');
+        if (cats.indexOf(aduanFilter.kategori) < 0) aduanFilter.kategori = 'all';
+        document.getElementById('aduanCatBtns').innerHTML = cats.map((c) => {
+          const n = c === 'all' ? scopeItems.length : scopeItems.filter((it) => it.kategori === c).length;
+          const act = aduanFilter.kategori === c;
+          return `<button type="button" data-aduan-cat="${escapeHtml(c)}" class="px-2 py-1 rounded-full border font-semibold cursor-pointer whitespace-nowrap ${act ? 'bg-amber-400 border-amber-500 text-slate-950' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'}">${c === 'all' ? 'Semua' : escapeHtml(c)} <span class="tabular-nums ${act ? '' : 'text-slate-400'}">${n}</span></button>`;
+        }).join('');
+
+        const shown = aduanFilter.kategori === 'all' ? scopeItems : scopeItems.filter((it) => it.kategori === aduanFilter.kategori);
+        if (!shown.length) {
+          list.innerHTML = '<li class="py-10 text-center text-slate-400 text-xs">Tidak ada aduan untuk pilihan ini.</li>';
+          return;
+        }
+        list.innerHTML = shown.map((it) => `
+          <li class="px-4 sm:px-6 py-2.5 flex items-start gap-3 hover:bg-slate-50">
+            <div class="w-12 shrink-0 text-right">
+              <div class="font-display text-sm font-extrabold text-[#0F294A] tabular-nums leading-tight">${escapeHtml(it.jam)}</div>
+              ${aduanFilter.scope === 'period' ? `<div class="text-[10px] text-slate-500 font-medium">${escapeHtml(aduanDateLabel(it.tgl))}</div>` : ''}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+                <span class="inline-block rounded border px-1.5 py-px text-[10px] font-bold ${aduanKategoriCls(it.kategori)}">${escapeHtml(it.kategori)}</span>
+                ${Number(it.foto) > 0 ? `<span class="text-[10px] text-slate-500 font-medium">• ${Number(it.foto)} foto terlampir</span>` : ''}
+              </div>
+              <p class="text-xs text-slate-700 leading-snug">${escapeHtml(it.teks)}</p>
+            </div>
+          </li>
+        `).join('');
+      }
+
+      function isAduanModalOpen() {
+        const m = document.getElementById('aduanModal');
+        return !!m && !m.classList.contains('hidden');
+      }
+
+      function resetAduanIdle() {
+        clearTimeout(aduanIdleTimer);
+        aduanIdleTimer = setTimeout(closeAduanModal, JADWAL_MODAL_AUTOCLOSE_MS);
+      }
+
+      function openAduanModal() {
+        const m = document.getElementById('aduanModal');
+        if (!m) return;
+        aduanFilter = { scope: 'day', kategori: 'all' };
+        renderAduanModal();
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        resetAduanIdle();
+        const closeBtn = document.getElementById('btnCloseAduan');
+        if (closeBtn) closeBtn.focus();
+      }
+
+      function closeAduanModal() {
+        const m = document.getElementById('aduanModal');
+        if (!m || m.classList.contains('hidden')) return;
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+        clearTimeout(aduanIdleTimer);
+      }
+
+      // 7. Editor Modal Builder & Saver
+      function openEditorModal() {
+        // Trips
+        const tripBox = document.getElementById('modalTripInputs');
+        tripBox.innerHTML = state.trips.map((t, idx) => `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+            <div class="font-bold text-slate-900">${escapeHtml(t.label)} <span class="text-slate-500 font-normal">(${escapeHtml(t.sublabel)})</span></div>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="block">
+                <span class="text-[10px] font-semibold text-slate-600">Trip K. Cepat</span>
+                <input type="number" min="0" data-trip-idx="${idx}" data-field="cepatTrip" value="${t.cepatTrip}" class="mt-0.5 w-full px-2 py-1 border border-slate-300 rounded bg-white" />
+              </label>
+              <label class="block">
+                <span class="text-[10px] font-semibold text-slate-600">Pnp K. Cepat</span>
+                <input type="number" min="0" data-trip-idx="${idx}" data-field="cepatPnp" value="${t.cepatPnp}" class="mt-0.5 w-full px-2 py-1 border border-slate-300 rounded bg-white" />
+              </label>
+              <label class="block">
+                <span class="text-[10px] font-semibold text-slate-600">Trip K. ASDP</span>
+                <input type="number" min="0" data-trip-idx="${idx}" data-field="asdpTrip" value="${t.asdpTrip}" class="mt-0.5 w-full px-2 py-1 border border-slate-300 rounded bg-white" />
+              </label>
+              <label class="block">
+                <span class="text-[10px] font-semibold text-slate-600">Pnp K. ASDP</span>
+                <input type="number" min="0" data-trip-idx="${idx}" data-field="asdpPnp" value="${t.asdpPnp}" class="mt-0.5 w-full px-2 py-1 border border-slate-300 rounded bg-white" />
+              </label>
+            </div>
+          </div>
+        `).join('');
+
+        // YoY
+        const yoyBox = document.getElementById('modalYoyRows');
+        yoyBox.innerHTML = state.yoy.map((y, idx) => `
+          <tr>
+            <td class="p-2 font-bold text-slate-900">${escapeHtml(y.year)}</td>
+            <td class="p-1.5"><input type="number" min="0" data-yoy-idx="${idx}" data-field="pnpDaily" value="${y.pnpDaily}" class="w-20 px-1.5 py-1 border border-slate-300 rounded" /></td>
+            <td class="p-1.5"><input type="number" min="0" data-yoy-idx="${idx}" data-field="pnpPeriod" value="${y.pnpPeriod}" class="w-24 px-1.5 py-1 border border-slate-300 rounded" /></td>
+            <td class="p-1.5"><input type="number" min="0" data-yoy-idx="${idx}" data-field="r2Daily" value="${y.r2Daily}" class="w-20 px-1.5 py-1 border border-slate-300 rounded" /></td>
+            <td class="p-1.5"><input type="number" min="0" data-yoy-idx="${idx}" data-field="r2Period" value="${y.r2Period}" class="w-24 px-1.5 py-1 border border-slate-300 rounded" /></td>
+            <td class="p-1.5"><input type="number" min="0" data-yoy-idx="${idx}" data-field="r4Daily" value="${y.r4Daily}" class="w-20 px-1.5 py-1 border border-slate-300 rounded" /></td>
+            <td class="p-1.5"><input type="number" min="0" data-yoy-idx="${idx}" data-field="r4Period" value="${y.r4Period}" class="w-24 px-1.5 py-1 border border-slate-300 rounded" /></td>
+          </tr>
+        `).join('');
+
+        // Keluhan
+        const kelBox = document.getElementById('modalKeluhanRows');
+        kelBox.innerHTML = state.keluhan.map((k, idx) => `
+          <div class="grid grid-cols-12 gap-1.5 items-center">
+            <span class="col-span-4 font-semibold text-slate-700">${escapeHtml(k.kategori)}</span>
+            <input type="text" data-kel-idx="${idx}" data-field="status" value="${escapeHtml(k.status)}" class="col-span-3 px-2 py-1 border border-slate-300 rounded" />
+            <input type="text" data-kel-idx="${idx}" data-field="uraian" value="${escapeHtml(k.uraian)}" class="col-span-5 px-2 py-1 border border-slate-300 rounded" />
+          </div>
+        `).join('');
+
+        // Kecelakaan
+        const kecBox = document.getElementById('modalKecelakaanRows');
+        kecBox.innerHTML = state.kecelakaan.map((c, idx) => `
+          <div class="grid grid-cols-12 gap-1.5 items-center">
+            <span class="col-span-4 font-semibold text-slate-700">${escapeHtml(c.area)}</span>
+            <input type="text" data-kec-idx="${idx}" data-field="kejadian" value="${escapeHtml(c.kejadian)}" class="col-span-3 px-2 py-1 border border-slate-300 rounded" />
+            <input type="text" data-kec-idx="${idx}" data-field="keterangan" value="${escapeHtml(c.keterangan)}" class="col-span-5 px-2 py-1 border border-slate-300 rounded" />
+          </div>
+        `).join('');
+
+        // Cuaca
+        const cuacaBox = document.getElementById('modalCuacaRows');
+        cuacaBox.innerHTML = state.cuaca.map((w, idx) => `
+          <div class="grid grid-cols-12 gap-1.5 items-center">
+            <span class="col-span-3 font-semibold text-slate-700">${escapeHtml(w.waktu)}</span>
+            <input type="text" data-cuaca-idx="${idx}" data-field="kondisi" value="${escapeHtml(w.kondisi)}" class="col-span-4 px-2 py-1 border border-slate-300 rounded" />
+            <input type="text" data-cuaca-idx="${idx}" data-field="detail" value="${escapeHtml(w.detail)}" class="col-span-5 px-2 py-1 border border-slate-300 rounded" />
+          </div>
+        `).join('');
+
+        document.getElementById('editorModal').classList.remove('hidden');
+      }
+
+      function saveEditorModal() {
+        document.querySelectorAll('[data-trip-idx]').forEach((inp) => {
+          const i = Number(inp.getAttribute('data-trip-idx'));
+          const f = inp.getAttribute('data-field');
+          state.trips[i][f] = Number(inp.value) || 0;
+        });
+        document.querySelectorAll('[data-yoy-idx]').forEach((inp) => {
+          const i = Number(inp.getAttribute('data-yoy-idx'));
+          const f = inp.getAttribute('data-field');
+          state.yoy[i][f] = Number(inp.value) || 0;
+        });
+        document.querySelectorAll('[data-kel-idx]').forEach((inp) => {
+          const i = Number(inp.getAttribute('data-kel-idx'));
+          const f = inp.getAttribute('data-field');
+          state.keluhan[i][f] = inp.value;
+        });
+        document.querySelectorAll('[data-kec-idx]').forEach((inp) => {
+          const i = Number(inp.getAttribute('data-kec-idx'));
+          const f = inp.getAttribute('data-field');
+          state.kecelakaan[i][f] = inp.value;
+        });
+        document.querySelectorAll('[data-cuaca-idx]').forEach((inp) => {
+          const i = Number(inp.getAttribute('data-cuaca-idx'));
+          const f = inp.getAttribute('data-field');
+          state.cuaca[i][f] = inp.value;
+        });
+
+        saveState();
+        renderAll();
+        document.getElementById('editorModal').classList.add('hidden');
+        showToast('Perubahan data diterapkan ke dashboard.');
+      }
+
+      function renderAll() {
+        const daySelect = document.getElementById('activeDaySelect');
+        if (daySelect) daySelect.value = state.activeDay;
+        renderTrips();
+        renderYoyTables();
+        renderPoskoCalendarStrip();
+        renderStatusGroups();
+        renderSopCallout();
+        renderRightMonitoring();
+        renderTrendChart();
+        renderJadwal();
+        if (isAduanModalOpen()) renderAduanModal();
+      }
+
+      // Bind Global UI Controls
+      document.getElementById('activeDaySelect').addEventListener('change', (e) => {
+        state.activeDay = e.target.value;
+        saveState();
+        renderTrips();
+        renderYoyTables();
+        renderPoskoCalendarStrip();
+        renderTrendChart();
+        renderRightMonitoring(); // tabel keluhan ikut tanggal acuan
+        if (isAduanModalOpen()) renderAduanModal();
+        showToast(`Periode acuan diubah ke ${state.activeDay} (${DAY_DATE_MAP[state.activeDay] || ''}).`);
+      });
+
+      document.querySelectorAll('.chart-metric-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.chartMetric = btn.getAttribute('data-metric');
+          saveState();
+          renderTrendChart();
+        });
+      });
+
+      document.getElementById('btnSyncSheet').addEventListener('click', () => {
+        fetchFromGoogleSheets(false);
+      });
+
+      // Jadwal kapal: buka/tutup modal (tombol, Esc, klik area gelap), auto-tutup bila didiamkan
+      document.getElementById('btnOpenJadwal').addEventListener('click', openJadwalModal);
+      document.getElementById('btnCloseJadwal').addEventListener('click', closeJadwalModal);
+      const jadwalModalEl = document.getElementById('jadwalModal');
+      jadwalModalEl.addEventListener('click', (e) => {
+        if (e.target === jadwalModalEl) closeJadwalModal();
+      });
+      ['pointermove', 'pointerdown', 'wheel', 'keydown'].forEach((evt) => {
+        jadwalModalEl.addEventListener(evt, () => { if (isJadwalModalOpen()) resetJadwalIdle(); }, { passive: true });
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        if (isJadwalModalOpen()) closeJadwalModal();
+        if (isAduanModalOpen()) closeAduanModal();
+      });
+
+      // Aduan masyarakat: buka/tutup modal, filter tanggal & kategori
+      document.getElementById('btnOpenAduan').addEventListener('click', openAduanModal);
+      document.getElementById('btnCloseAduan').addEventListener('click', closeAduanModal);
+      const aduanModalEl = document.getElementById('aduanModal');
+      aduanModalEl.addEventListener('click', (e) => {
+        if (e.target === aduanModalEl) { closeAduanModal(); return; }
+        const scopeBtn = e.target.closest('[data-aduan-scope]');
+        const catBtn = e.target.closest('[data-aduan-cat]');
+        if (scopeBtn) { aduanFilter.scope = scopeBtn.getAttribute('data-aduan-scope'); renderAduanModal(); }
+        if (catBtn) { aduanFilter.kategori = catBtn.getAttribute('data-aduan-cat'); renderAduanModal(); }
+      });
+      ['pointermove', 'pointerdown', 'wheel', 'keydown'].forEach((evt) => {
+        aduanModalEl.addEventListener(evt, () => { if (isAduanModalOpen()) resetAduanIdle(); }, { passive: true });
+      });
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(scheduleFitJadwal);
+        ['jadwalListBrkt', 'jadwalListTiba'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) ro.observe(el);
+        });
+      } else {
+        window.addEventListener('resize', scheduleFitJadwal);
+      }
+
+      // Initial render, live weather & auto-sync if Google Sheets Web App URL is configured
+      renderAll();
+      fetchRealtimeWeather();
+      setInterval(fetchRealtimeWeather, 30 * 60 * 1000); // Refresh weather every 30 min
+      fetchJadwalKapal();
+      setInterval(fetchJadwalKapal, JADWAL_REFRESH_MS);
+      setInterval(renderJadwal, 30 * 1000); // perbarui status "berikutnya / berlayar / selesai" tanpa menunggu API
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleFitJadwal);
+      if (getGasUrl()) {
+        fetchFromGoogleSheets(true);
+        setupAutoRefresh();
+      }
+    })();
+  </script>
+</body>
+</html>
