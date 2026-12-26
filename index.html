@@ -598,7 +598,7 @@
       </div>
 
       <div class="bg-white border-t border-slate-200 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[10px] text-slate-500 shrink-0">
-        <span>Hanya aduan yang sudah dicentang admin yang ditampilkan &amp; dihitung • Nama pelapor tidak ditampilkan • Data pribadi &amp; kata kasar disamarkan otomatis • Foto &amp; data lengkap ada di GSheet aduan</span>
+        <span>• Nama pelapor tidak ditampilkan • Data pribadi &amp; kata kasar disamarkan otomatis • Foto &amp; data lengkap ada di GSheet aduan</span>
         <span>Esc / klik di luar untuk menutup</span>
       </div>
     </div>
@@ -675,6 +675,11 @@
           tripKosong('pulo_aceh', 'Ulee Lheue - Pulo Aceh', 'KMP. Papuyu')
         ],
         vehSummary: { berangkat: { r2: 0, r4: 0 }, tiba: { r2: 0, r4: 0 } },
+        // Dari Kode.gs: trip & kendaraan untuk ke-20 hari, dipilih sesuai dropdown Acuan.
+        // Selama null (Kode.gs lama), tabel memakai trips/vehSummary di atas yang mengikuti sel B3.
+        tripsHarian: null,
+        vehSummaryHarian: null,
+        tripsDay: null, // kode hari sel B3 (hanya untuk label saat data per hari belum ada)
         yoy: [],
         trend: {
           dates: POSKO_TANGGAL.slice(),
@@ -825,6 +830,10 @@
           if (payload && payload.ok) {
             if (Array.isArray(payload.trips) && payload.trips.length) state.trips = payload.trips;
             if (payload.vehSummary && typeof payload.vehSummary === 'object') state.vehSummary = payload.vehSummary;
+            const hariValid = (arr) => Array.isArray(arr) && arr.length === POSKO_KODE.length;
+            state.tripsHarian = hariValid(payload.tripsHarian) ? payload.tripsHarian : null;
+            state.vehSummaryHarian = hariValid(payload.vehSummaryHarian) ? payload.vehSummaryHarian : null;
+            state.tripsDay = payload.activeDay ? String(payload.activeDay).trim().toUpperCase() : null;
             if (Array.isArray(payload.yoy) && payload.yoy.length) state.yoy = payload.yoy;
             if (payload.trend && payload.trend.pnp && Array.isArray(payload.trend.codes) && Array.isArray(payload.trend.dates)) {
               state.trend = payload.trend;
@@ -913,13 +922,18 @@
       function renderTrips() {
         const tbody = document.getElementById('tripPnpTableBody');
         const badge = document.getElementById('badgeTripDay');
-        const activeCode = state.activeDay || 'H-1';
-        const activeDate = DAY_DATE_MAP[activeCode] || '24 Des';
+        const idx = POSKO_KODE.indexOf(state.activeDay);
+        const perHari = Array.isArray(state.tripsHarian) && idx >= 0 && Array.isArray(state.tripsHarian[idx]);
+        const trips = perHari ? state.tripsHarian[idx] : state.trips;
+        const vs = (perHari && Array.isArray(state.vehSummaryHarian) && state.vehSummaryHarian[idx]) || (perHari ? {} : state.vehSummary) || {};
+        // Tanpa data per hari (Kode.gs lama), label menunjukkan hari dari sel B3 supaya tidak menyesatkan
+        const labelCode = perHari ? state.activeDay : (state.tripsDay || state.activeDay);
         if (badge) {
-          badge.textContent = `${activeCode} (${activeDate})`;
+          badge.textContent = `${labelCode} (${DAY_DATE_MAP[labelCode] || '-'})`;
+          badge.title = perHari ? '' : 'Mengikuti sel B3 di sheet Input_Posko_Harian. Perbarui Kode.gs supaya ikut dropdown Acuan.';
         }
 
-        tbody.innerHTML = state.trips.map((row) => {
+        tbody.innerHTML = trips.map((row) => {
           const isPuloAceh = row.id === 'pulo_aceh';
           const rowBg = isPuloAceh ? 'bg-sky-50/70' : 'bg-white hover:bg-slate-50';
           const cepatCell = row.cepatTrip > 0
@@ -943,7 +957,6 @@
 
         const vehBar = document.getElementById('vehSummaryBar');
         if (vehBar) {
-          const vs = state.vehSummary || {};
           const brktR2 = (vs.berangkat && vs.berangkat.r2) || 0;
           const brktR4 = (vs.berangkat && vs.berangkat.r4) || 0;
           const tibaR2 = (vs.tiba && vs.tiba.r2) || 0;
