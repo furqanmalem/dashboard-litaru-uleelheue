@@ -20,17 +20,6 @@
           fontFamily: {
             sans: ['Inter', 'system-ui', 'sans-serif'],
             display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
-          },
-          colors: {
-            maritime: {
-              950: '#071526',
-              900: '#0F294A',
-              800: '#163A66',
-              700: '#1E40AF',
-              600: '#0284C7',
-              100: '#E0F2FE',
-              50: '#F8FAFC',
-            }
           }
         }
       }
@@ -43,18 +32,12 @@
       background-color: #F1F5F9;
       color: #0F172A;
     }
-    .font-display {
-      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-    }
     .glass-card {
       background: #FFFFFF;
       border: 1px solid #CBD5E1;
       box-shadow: 0 1px 2px rgba(15, 41, 74, 0.06);
     }
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
-    }
-    /* Custom scrollbar for modal/table */
+    /* Scrollbar tipis untuk modal/tabel */
     ::-webkit-scrollbar {
       width: 5px;
       height: 5px;
@@ -125,7 +108,7 @@
         </div>
       </div>
 
-      <!-- Controls: Active Date, Sync GSheet, Guide (Pure Monitoring Mode) -->
+      <!-- Kontrol: tanggal acuan & sinkron manual -->
       <div class="flex flex-wrap items-center gap-1.5">
         <!-- Reference Day Selector (Full 18 Des 2026 - 6 Jan 2027) -->
         <label class="flex items-center gap-1 bg-white/10 hover:bg-white/15 border border-white/15 rounded-md px-2 py-1 text-[11px] transition">
@@ -154,9 +137,7 @@
           </select>
         </label>
 
-        <!-- Connect Google Sheets Modal Trigger -->
-        <!-- Connect Google Sheets Direct Sync Button -->
-        <button type="button" id="btnSyncSheet" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-xs transition cursor-pointer" title="Tarik data terbaru dari Google Sheets">
+        <button type="button" id="btnSyncSheet" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer" title="Tarik data terbaru dari Google Sheets">
           <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
@@ -177,7 +158,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 lg:h-full">
 
       <!-- =====================================================================
-           KOLOM KIRI (4 of 12 cols): Trip & Pnp + YoY 2024-2026
+           KOLOM KIRI: Jadwal Kapal + Trip & Pnp + Perbandingan 2024–2026
            ===================================================================== -->
       <section id="leftCol" class="lg:col-span-4 flex flex-col justify-between gap-2 lg:h-full min-h-0">
 
@@ -320,7 +301,7 @@
       </section>
 
       <!-- =====================================================================
-           KOLOM TENGAH (4 of 12 cols): Grafik + Parkir + Buffer + Catatan SOP
+           KOLOM TENGAH: Grafik + Parkir + Buffer Zone + Catatan SOP
            ===================================================================== -->
       <section class="lg:col-span-4 flex flex-col justify-between gap-2 lg:h-full min-h-0">
 
@@ -345,6 +326,17 @@
           </div>
 
           <div class="p-2.5 flex-1 flex flex-col min-h-0">
+            <!-- Filter arah + estimasi penumpang yang belum balik (lintasan Ulee Lheue ↔ Balohan) -->
+            <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-1.5 shrink-0">
+              <div class="inline-flex rounded-md bg-slate-100 border border-slate-200 p-0.5 text-[10px]" role="group" aria-label="Filter arah grafik">
+                <button type="button" data-arah="total" class="chart-arah-btn px-2 py-0.5 rounded font-semibold">Total</button>
+                <button type="button" data-arah="ul" class="chart-arah-btn px-2 py-0.5 rounded font-semibold">Dari Ulee Lheue</button>
+                <button type="button" data-arah="bal" class="chart-arah-btn px-2 py-0.5 rounded font-semibold">Dari Balohan</button>
+                <button type="button" data-arah="dua" class="chart-arah-btn px-2 py-0.5 rounded font-semibold">Dua Arah</button>
+              </div>
+              <div id="chartArahInfo" class="text-[10px] text-slate-500 tabular-nums whitespace-nowrap"></div>
+            </div>
+
             <!-- Calendar Date & Posko Day Strip (18 Des 2026 - 6 Jan 2027) -->
             <div id="poskoCalendarStrip" class="grid grid-cols-10 gap-0.5 text-center mb-1.5 bg-slate-50 border border-slate-200 rounded-md p-1 tabular-nums shrink-0">
               <!-- Populated dynamically via JS for all 20 posko days -->
@@ -403,7 +395,7 @@
       </section>
 
       <!-- =====================================================================
-           KOLOM KANAN (4 of 12 cols): Keluhan, Kecelakaan, Cuaca BMKG
+           KOLOM KANAN: Keluhan (GForm), Kecelakaan, Cuaca (Open-Meteo)
            ===================================================================== -->
       <section class="lg:col-span-4 flex flex-col justify-between gap-2 lg:h-full min-h-0">
 
@@ -478,82 +470,7 @@
   </main>
 
   <!-- =======================================================================
-       MODAL 1: EDIT DATA DEMO / SIMULASI LIVE
-       ======================================================================= -->
-  <div id="editorModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
-      <div class="bg-[#0F294A] text-white px-5 py-3.5 flex items-center justify-between">
-        <div>
-          <h3 class="font-display text-sm sm:text-base font-bold">Editor Data Demo &amp; Simulasi Lapangan</h3>
-          <p class="text-[11px] text-sky-200">Ubah nilai trip, rekap 2024–2026, status H/K/M, keluhan, kecelakaan, atau cuaca untuk demo besok.</p>
-        </div>
-        <button type="button" id="btnCloseEditor" class="text-sky-200 hover:text-white p-1 rounded-lg cursor-pointer" aria-label="Tutup modal">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <div class="p-4 sm:p-5 overflow-y-auto space-y-5 text-xs">
-        <!-- Section A: Trip & Pnp -->
-        <div>
-          <h4 class="font-bold text-slate-800 uppercase tracking-wide mb-2">1. Jml Trip dan Pnp (Hari Aktif)</h4>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3" id="modalTripInputs"></div>
-        </div>
-
-        <!-- Section B: YoY 2024 - 2026 -->
-        <div>
-          <h4 class="font-bold text-slate-800 uppercase tracking-wide mb-2">2. Perbandingan Tahun (2024, 2025, 2026)</h4>
-          <div class="overflow-x-auto border border-slate-200 rounded-lg">
-            <table class="w-full text-left border-collapse tabular-nums">
-              <thead class="bg-slate-100 text-slate-700">
-                <tr>
-                  <th class="p-2">Tahun</th>
-                  <th class="p-2">Pnp (H-1)</th>
-                  <th class="p-2">Pnp (H-7 s/d H-1)</th>
-                  <th class="p-2">R2 (H-1)</th>
-                  <th class="p-2">R2 (H-7 s/d H-1)</th>
-                  <th class="p-2">R4+ (H-1)</th>
-                  <th class="p-2">R4+ (H-7 s/d H-1)</th>
-                </tr>
-              </thead>
-              <tbody id="modalYoyRows" class="divide-y divide-slate-200"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Section C: Keluhan & Kecelakaan -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <h4 class="font-bold text-slate-800 uppercase tracking-wide mb-2">3. Keluhan Masyarakat</h4>
-            <div id="modalKeluhanRows" class="space-y-2"></div>
-          </div>
-          <div>
-            <h4 class="font-bold text-slate-800 uppercase tracking-wide mb-2">4. Kecelakaan &amp; Cuaca BMKG</h4>
-            <div id="modalKecelakaanRows" class="space-y-2 mb-3"></div>
-            <div id="modalCuacaRows" class="space-y-2"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="bg-slate-50 border-t border-slate-200 px-5 py-3 flex flex-wrap items-center justify-between gap-2">
-        <button type="button" id="btnResetDefault" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-700 hover:bg-rose-50 border border-rose-200 cursor-pointer">
-          Reset Data Bawaan
-        </button>
-        <div class="flex items-center gap-2">
-          <button type="button" id="btnCancelEditor" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-200 cursor-pointer">
-            Batal
-          </button>
-          <button type="button" id="btnSaveEditor" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-[#0F294A] hover:bg-[#163A66] text-white shadow cursor-pointer">
-            Terapkan ke Dashboard
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- =======================================================================
-       MODAL 2: JADWAL KAPAL LENGKAP (Keberangkatan & Kedatangan)
+       MODAL 1: JADWAL KAPAL LENGKAP (Keberangkatan & Kedatangan)
        ======================================================================= -->
   <div id="jadwalModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="jadwalModalTitle">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-6xl w-full max-h-[92vh] flex flex-col overflow-hidden">
@@ -651,7 +568,7 @@
   </div>
 
   <!-- =======================================================================
-       MODAL 3: DAFTAR ADUAN MASYARAKAT (dari GForm, via Apps Script master)
+       MODAL 2: DAFTAR ADUAN MASYARAKAT (dari GForm, via Apps Script master)
        ======================================================================= -->
   <div id="aduanModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="aduanModalTitle">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden">
@@ -681,7 +598,7 @@
       </div>
 
       <div class="bg-white border-t border-slate-200 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[10px] text-slate-500 shrink-0">
-        <span>Nama pelapor tidak ditampilkan • Teks dirapikan otomatis (huruf kapital, data pribadi &amp; kata kasar disamarkan) • Foto &amp; data lengkap ada di GSheet aduan</span>
+        <span>Hanya aduan yang sudah dicentang admin yang ditampilkan &amp; dihitung • Nama pelapor tidak ditampilkan • Data pribadi &amp; kata kasar disamarkan otomatis • Foto &amp; data lengkap ada di GSheet aduan</span>
         <span>Esc / klik di luar untuk menutup</span>
       </div>
     </div>
@@ -694,115 +611,83 @@
     (function () {
       'use strict';
 
-      const STORAGE_KEY = 'litaru_ulee_lheue_2026_v1';
-      const GAS_URL_KEY = 'litaru_ulee_lheue_gas_url_v1';
-      // Optional: paste your Apps Script Web App URL here before uploading to GitHub Pages
+      // ===================== KONFIGURASI =====================
+      const STORAGE_KEY = 'litaru_ulee_lheue_2026_v2'; // v2: cache versi lama (berisi data contoh) dibuang
+
+      // Web App Apps Script master dashboard (Kode.gs + Aduan.gs)
       const HARDCODED_GAS_URL = 'https://script.google.com/macros/s/AKfycbyiO6WqNZgT1RNytK-nIYn28X4uUy77xQAd4h6l-xFkVgtDc08CWrLg8mkTKUb5RZzpVQ/exec';
 
-      // ---- Jadwal Kapal (API Apps Script dari papan jadwal) ----
+      // ---- Jadwal Kapal (API Apps Script papan jadwal) ----
       // PENTING: ganti dengan URL Web App yang berakhiran /exec (https://script.google.com/macros/s/.../exec).
       // Link "script.googleusercontent.com/macros/echo?user_content_key=..." di bawah ini hanya snapshot
       // sekali jalan (isinya tidak ikut berubah), jadi cuma cocok untuk uji coba.
-      // Bisa juga di-override lewat URL: index.html?jadwal=https://script.google.com/macros/s/.../exec
       const JADWAL_API_URL = 'https://script.googleusercontent.com/macros/echo?user_content_key=AYwcFuqEQVKkSm__UGg2_jnEVG67gD-22DFoOvSUwvshwPkmYvA7IVa_aRGZmGI_3-0OukAiyFEkHeMz99hZH98uEyfHxr1FSlfdyImgjD4ocN8TXPkEPTSipIe_BMNkV_H9NlkRKKyy7HZG242mO-0kWQ8JSP5D6FL3VmG4reYWIg2oXeWNvjHzJWxPOuLyOp_HL2te9axgLoSsz3dQtfYFchsMhMTfz_UES-cukW7c5x4-fdoaEJi5OhzT1OP80wrouHH33EsJB0bTaTMaGQhsm_mcsgiHew&lib=MMQNzrL-XmhCXua-DOXgSG1nDM_qC8UAF';
       const JADWAL_CACHE_KEY = 'litaru_ulee_lheue_jadwal_cache_v1';
       // API hanya memuat jam BERANGKAT. Jam tiba di Ulee Lheue = jam berangkat dari Balohan + durasi layar.
-      // Samakan angka ini dengan papan Jadwal Kedatangan (RoRo ±2 jam, Kapal Cepat ±45 menit).
       const DURASI_LAYAR_MENIT = { roro: 120, cepat: 45 };
-      const JADWAL_REFRESH_MS = 60 * 1000;          // tarik ulang data API tiap 1 menit
-      const JADWAL_STALE_MENIT = 30;                // badge kuning bila data API tidak berubah > 30 menit
-      const JADWAL_MODAL_AUTOCLOSE_MS = 3 * 60 * 1000; // modal tertutup sendiri bila didiamkan 3 menit (layar posko kembali ke dashboard)
+      const JADWAL_REFRESH_MS = 60 * 1000;  // tarik ulang API jadwal tiap 1 menit
+      const JADWAL_STALE_MENIT = 30;        // badge kuning bila data jadwal tidak berubah > 30 menit
+
+      // Uji coba URL lewat alamat halaman: index.html?api=... atau ?jadwal=...
+      // Hanya URL Apps Script yang diterima. Ubah ke false kalau semua URL di atas sudah permanen.
+      const IZINKAN_OVERRIDE_URL = true;
+
+      const MODAL_AUTOCLOSE_MS = 3 * 60 * 1000; // modal tertutup sendiri bila didiamkan 3 menit
 
       // ---- Aduan Masyarakat (GForm → GSheet aduan → Apps Script master → payload.aduan) ----
       const KATEGORI_ADUAN = ['Fasilitas Pelabuhan', 'Petugas', 'Operator'];
-      const ADUAN_PERIODE_MULAI = new Date(2026, 11, 18); // H-7 = 18 Des 2026, samakan dengan ADUAN_CONFIG di Apps Script
-      const ADUAN_STALE_MENIT = 10;                       // badge kuning bila data aduan tidak ter-update > 10 menit
+      const ADUAN_STALE_MENIT = 10; // badge kuning bila data aduan tidak ter-update > 10 menit
 
-      // Helper: Auto-select today's date inside 18 Des 2026 - 6 Jan 2027, fallback to 18 Des (H-7)
+      // ---- Periode posko: 18 Des 2026 – 6 Jan 2027 (20 hari) ----
+      const POSKO_MULAI = new Date(2026, 11, 18); // samakan dengan ADUAN_CONFIG.PERIODE_MULAI di Aduan.gs
+      const POSKO_KODE = [
+        'H-7', 'H-6', 'H-5', 'H-4', 'H-3', 'H-2', 'H-1', 'H', 'H+1', 'H+2',
+        'H+3', 'H+4', 'H+5', 'H+6', 'H+7', 'H+8', 'H+9', 'H+10', 'H+11', 'H+12'
+      ];
+      const POSKO_TANGGAL = [
+        '18 Des', '19 Des', '20 Des', '21 Des', '22 Des', '23 Des', '24 Des', '25 Des', '26 Des', '27 Des',
+        '28 Des', '29 Des', '30 Des', '31 Des', '01 Jan', '02 Jan', '03 Jan', '04 Jan', '05 Jan', '06 Jan'
+      ];
+      const DAY_DATE_MAP = {};
+      POSKO_KODE.forEach((kode, i) => { DAY_DATE_MAP[kode] = POSKO_TANGGAL[i]; });
+
+      // Kode hari ini. Sebelum periode → H-7, sesudah periode → H+12 (rekap akhir).
       function getDefaultActiveDayByToday() {
         const now = new Date();
         const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        const start = new Date(2026, 11, 18); // 18 Des 2026
-        const end = new Date(2027, 0, 6);    // 06 Jan 2027
-        const codes = [
-          'H-7', 'H-6', 'H-5', 'H-4', 'H-3', 'H-2', 'H-1', 'H', 'H+1', 'H+2',
-          'H+3', 'H+4', 'H+5', 'H+6', 'H+7', 'H+8', 'H+9', 'H+10', 'H+11', 'H+12'
-        ];
-        if (today < start || today > end) return 'H-7'; // Auto ke 18 Des
-        const diffDays = Math.round((today - start) / 86400000);
-        return codes[Math.min(Math.max(diffDays, 0), codes.length - 1)] || 'H-7';
+        const idx = Math.round((today - POSKO_MULAI) / 86400000);
+        return POSKO_KODE[Math.min(Math.max(idx, 0), POSKO_KODE.length - 1)];
       }
 
-      // Default realistic dataset aligned with Master_Dashboard_LITARU_2026_2027
+      // ===================== STATE AWAL =====================
+      // Sebelum data Apps Script masuk semuanya 0 / "memuat", supaya tidak pernah tampil angka contoh.
+      const nol20 = () => Array(POSKO_KODE.length).fill(0);
+      const tripKosong = (id, label, sublabel) => ({ id, label, sublabel, cepatTrip: 0, cepatPnp: 0, asdpTrip: 0, asdpPnp: 0 });
+      const cuacaPlaceholder = (kondisi, detail) => ['Hari Ini', 'Besok', 'Lusa'].map((waktu) => ({ waktu, kondisi, detail }));
+
       const DEFAULT_STATE = {
         activeDay: getDefaultActiveDayByToday(),
         chartMetric: 'pnp',
+        chartArah: 'total', // total | ul (dari Ulee Lheue) | bal (dari Balohan) | dua (dua arah + belum balik)
         trips: [
-          {
-            id: 'ulee_lheue',
-            label: 'Dari Ulee Lheue',
-            sublabel: 'Rute Balohan',
-            cepatTrip: 3,
-            cepatPnp: 742,
-            asdpTrip: 3,
-            asdpPnp: 1206
-          },
-          {
-            id: 'balohan',
-            label: 'Dari Balohan',
-            sublabel: 'Rute Ulee Lheue',
-            cepatTrip: 3,
-            cepatPnp: 685,
-            asdpTrip: 3,
-            asdpPnp: 1094
-          },
-          {
-            id: 'pulo_aceh',
-            label: 'Ulee Lheue - Pulo Aceh',
-            sublabel: 'KMP. Papuyu',
-            cepatTrip: 0,
-            cepatPnp: 0,
-            asdpTrip: 2,
-            asdpPnp: 148
-          }
+          tripKosong('ulee_lheue', 'Dari Ulee Lheue', 'Rute Balohan'),
+          tripKosong('balohan', 'Dari Balohan', 'Rute Ulee Lheue'),
+          tripKosong('pulo_aceh', 'Ulee Lheue - Pulo Aceh', 'KMP. Papuyu')
         ],
-        vehSummary: {
-          berangkat: { r2: 0, r4: 0 },
-          tiba: { r2: 0, r4: 0 }
-        },
-        yoy: [
-          { year: '2024', pnpDaily: 3180, pnpPeriod: 16420, r2Daily: 412, r2Period: 2150, r4Daily: 168, r4Period: 890 },
-          { year: '2025', pnpDaily: 3490, pnpPeriod: 18110, r2Daily: 455, r2Period: 2380, r4Daily: 184, r4Period: 965 },
-          { year: '2026', pnpDaily: 3875, pnpPeriod: 19840, r2Daily: 504, r2Period: 2610, r4Daily: 203, r4Period: 1045 }
-        ],
+        vehSummary: { berangkat: { r2: 0, r4: 0 }, tiba: { r2: 0, r4: 0 } },
+        yoy: [],
         trend: {
-          dates: [
-            '18 Des', '19 Des', '20 Des', '21 Des', '22 Des', '23 Des', '24 Des', '25 Des', '26 Des', '27 Des',
-            '28 Des', '29 Des', '30 Des', '31 Des', '01 Jan', '02 Jan', '03 Jan', '04 Jan', '05 Jan', '06 Jan'
-          ],
-          codes: [
-            'H-7', 'H-6', 'H-5', 'H-4', 'H-3', 'H-2', 'H-1', 'H', 'H+1', 'H+2',
-            'H+3', 'H+4', 'H+5', 'H+6', 'H+7', 'H+8', 'H+9', 'H+10', 'H+11', 'H+12'
-          ],
-          pnp: {
-            y2024: [1650, 1890, 2120, 2340, 2580, 2890, 3180, 2740, 2610, 2850, 3120, 3340, 3590, 3420, 2980, 3290, 3680, 3410, 2760, 2190],
-            y2025: [1820, 2050, 2310, 2560, 2840, 3160, 3490, 2980, 2840, 3090, 3380, 3620, 3890, 3710, 3240, 3580, 3990, 3690, 2990, 2380],
-            y2026: [1980, 2240, 2510, 2790, 3120, 3490, 3875, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-          },
-          r2: {
-            y2024: [210, 245, 278, 305, 340, 382, 412, 360, 345, 375, 410, 442, 475, 450, 390, 435, 488, 452, 365, 290],
-            y2025: [235, 270, 302, 338, 375, 418, 455, 395, 378, 412, 448, 482, 518, 492, 425, 472, 528, 488, 395, 315],
-            y2026: [260, 298, 335, 372, 415, 462, 504, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-          },
-          r4: {
-            y2024: [92, 104, 118, 129, 141, 155, 168, 145, 138, 152, 166, 179, 192, 184, 160, 176, 198, 182, 148, 118],
-            y2025: [101, 115, 128, 142, 156, 171, 184, 160, 152, 168, 182, 196, 210, 202, 175, 192, 216, 198, 162, 129],
-            y2026: [112, 126, 140, 155, 172, 189, 203, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-          }
+          dates: POSKO_TANGGAL.slice(),
+          codes: POSKO_KODE.slice(),
+          pnp: { y2024: nol20(), y2025: nol20(), y2026: nol20() },
+          r2: { y2024: nol20(), y2025: nol20(), y2026: nol20() },
+          r4: { y2024: nol20(), y2025: nol20(), y2026: nol20() }
         },
+        // Per arah dari Kode.gs: { dariUL: {pnp,r2,r4}, dariBalohan: {...} }, masing-masing {y2024,y2025,y2026}
+        trendArah: null,
         parkirInap: [
           { id: 'hanggar', label: 'Hanggar', status: 'H' },
-          { id: 'outdoor', label: 'Outdoor', status: 'K' }
+          { id: 'outdoor', label: 'Outdoor', status: 'H' }
         ],
         bufferZone: [
           { id: 'parkir_tambahan', label: 'Parkir Tambahan', status: 'H' },
@@ -818,46 +703,18 @@
           { area: 'Dalam Kapal', kejadian: 'Nihil', keterangan: '-' },
           { area: 'Dalam Pelayaran', kejadian: 'Nihil', keterangan: '-' }
         ],
-        // Diisi otomatis dari payload.aduan (Apps Script master membaca GSheet GForm aduan).
-        // Selama null, tabel keluhan memakai input manual di atas.
+        // Diisi dari payload.aduan (Aduan.gs). Selama null, tabel keluhan memakai input manual di atas.
         aduan: null,
-        cuaca: [
-          { waktu: 'Hari Ini', kondisi: 'Cerah Berawan', detail: 'Gel. 0.5–1.25 m • Angin Timur 10–15 kt' },
-          { waktu: 'Besok', kondisi: 'Berawan', detail: 'Gel. 0.75–1.5 m • Angin Timur 12–18 kt' },
-          { waktu: 'Lusa', kondisi: 'Hujan Ringan', detail: 'Gel. 1.0–1.5 m • Timur Laut 15–20 kt' }
-        ]
-      };
-
-      const DAY_DATE_MAP = {
-        'H-7': '18 Des',
-        'H-6': '19 Des',
-        'H-5': '20 Des',
-        'H-4': '21 Des',
-        'H-3': '22 Des',
-        'H-2': '23 Des',
-        'H-1': '24 Des',
-        'H': '25 Des',
-        'H+1': '26 Des',
-        'H+2': '27 Des',
-        'H+3': '28 Des',
-        'H+4': '29 Des',
-        'H+5': '30 Des',
-        'H+6': '31 Des',
-        'H+7': '01 Jan',
-        'H+8': '02 Jan',
-        'H+9': '03 Jan',
-        'H+10': '04 Jan',
-        'H+11': '05 Jan',
-        'H+12': '06 Jan'
+        // Cuaca tidak pernah disimpan ke cache (bisa basi); selalu diambil ulang dari Open-Meteo.
+        cuaca: cuacaPlaceholder('Memuat…', '-')
       };
 
       let state = loadState();
-      // Always default to today's date (or 18 Des if outside range) on fresh page load
-      state.activeDay = getDefaultActiveDayByToday();
+      state.activeDay = getDefaultActiveDayByToday(); // halaman selalu dibuka di tanggal hari ini
       let trendChartInstance = null;
-      let autoRefreshTimer = null;
+      let cuacaTanggal = ''; // tanggal terakhir cuaca berhasil diambil
 
-      // Real-time weather fetch for Pelabuhan Ulee Lheue (5.5579, 95.2846) via Open-Meteo (no API key needed)
+      // ===================== CUACA (Open-Meteo, tanpa API key) =====================
       function mapWmoCodeToIndo(code) {
         const c = Number(code);
         if (c === 0) return 'Cerah';
@@ -905,30 +762,35 @@
                 detail: `${waveText} • Angin ±${windKt} kt • ${temp}°C`
               };
             });
+            cuacaTanggal = new Date().toDateString();
             renderRightMonitoring();
             if (badge) badge.textContent = 'Live • Open-Meteo & Marine';
           }
         } catch (err) {
           console.warn('Weather API fallback:', err);
           if (badge) badge.textContent = 'Fallback • Offline';
+          // Jangan tampilkan prakiraan hari lain sebagai "Hari Ini"
+          if (cuacaTanggal !== new Date().toDateString()) {
+            state.cuaca = cuacaPlaceholder('Tidak tersedia', 'Cek prakiraan BMKG');
+            renderRightMonitoring();
+          }
+        }
+      }
+
+      // ===================== SINKRON APPS SCRIPT =====================
+      // URL dari alamat halaman (?api= / ?jadwal=) hanya dipakai bila diizinkan DAN berupa URL Apps Script
+      function urlOverride(param) {
+        if (!IZINKAN_OVERRIDE_URL) return '';
+        try {
+          const v = (new URLSearchParams(window.location.search).get(param) || '').trim();
+          return /^https:\/\/script\.google(usercontent)?\.com\/macros\//.test(v) ? v : '';
+        } catch (e) {
+          return '';
         }
       }
 
       function getGasUrl() {
-        try {
-          const params = new URLSearchParams(window.location.search);
-          const fromQuery = params.get('api');
-          if (fromQuery) return fromQuery.trim();
-        } catch (e) {
-          // Ignore URL parsing issues
-        }
-        try {
-          const saved = localStorage.getItem(GAS_URL_KEY);
-          if (saved) return saved.trim();
-        } catch (e) {
-          // Ignore storage issues
-        }
-        return HARDCODED_GAS_URL || '';
+        return urlOverride('api') || HARDCODED_GAS_URL;
       }
 
       function updateSyncBadge(label, isOk) {
@@ -937,18 +799,22 @@
         if (lbl) lbl.textContent = label;
         if (btn) {
           btn.className = isOk
-            ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-400 hover:bg-emerald-300 text-slate-950 shadow-xs transition cursor-pointer'
-            : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-xs transition cursor-pointer';
+            ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition cursor-pointer'
+            : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer';
         }
       }
+
+      let syncSedangJalan = false; // cegah sinkron dobel kalau Apps Script lambat merespons
 
       async function fetchFromGoogleSheets(silent = false) {
         const gasUrl = getGasUrl();
         if (!gasUrl) {
           updateSyncBadge('Sync GSheet', false);
-          if (!silent) showToast('URL Google Sheets belum terpasang di HARDCODED_GAS_URL atau ?api=...');
+          if (!silent) showToast('URL Apps Script belum diisi di HARDCODED_GAS_URL.');
           return;
         }
+        if (syncSedangJalan) return;
+        syncSedangJalan = true;
 
         updateSyncBadge('Syncing...', true);
         try {
@@ -960,7 +826,10 @@
             if (Array.isArray(payload.trips) && payload.trips.length) state.trips = payload.trips;
             if (payload.vehSummary && typeof payload.vehSummary === 'object') state.vehSummary = payload.vehSummary;
             if (Array.isArray(payload.yoy) && payload.yoy.length) state.yoy = payload.yoy;
-            if (payload.trend && payload.trend.pnp) state.trend = payload.trend;
+            if (payload.trend && payload.trend.pnp && Array.isArray(payload.trend.codes) && Array.isArray(payload.trend.dates)) {
+              state.trend = payload.trend;
+            }
+            if (payload.trendArah && payload.trendArah.dariUL && payload.trendArah.dariBalohan) state.trendArah = payload.trendArah;
             if (Array.isArray(payload.parkirInap) && payload.parkirInap.length) state.parkirInap = payload.parkirInap;
             if (Array.isArray(payload.bufferZone) && payload.bufferZone.length) state.bufferZone = payload.bufferZone;
             if (Array.isArray(payload.keluhan) && payload.keluhan.length) state.keluhan = payload.keluhan;
@@ -984,14 +853,8 @@
           console.error('Sync GSheet error:', err);
           updateSyncBadge('Sync Error', false);
           if (!silent) showToast('Gagal menarik data GSheet: ' + err.message);
-        }
-      }
-
-      function setupAutoRefresh() {
-        clearInterval(autoRefreshTimer);
-        const chk = document.getElementById('chkAutoRefresh');
-        if (getGasUrl() && (!chk || chk.checked)) {
-          autoRefreshTimer = setInterval(() => fetchFromGoogleSheets(true), 60000);
+        } finally {
+          syncSedangJalan = false;
         }
       }
 
@@ -1001,10 +864,13 @@
 
       function loadState() {
         try {
+          // Bersihkan cache versi lama (berisi data contoh & override URL tersembunyi)
+          localStorage.removeItem('litaru_ulee_lheue_2026_v1');
+          localStorage.removeItem('litaru_ulee_lheue_gas_url_v1');
           const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return cloneDefault();
-          const parsed = JSON.parse(raw);
-          return Object.assign(cloneDefault(), parsed);
+          const st = Object.assign(cloneDefault(), raw ? JSON.parse(raw) : {});
+          st.cuaca = cloneDefault().cuaca;
+          return st;
         } catch (e) {
           return cloneDefault();
         }
@@ -1012,9 +878,10 @@
 
       function saveState() {
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          const { cuaca, ...simpan } = state; // cuaca sengaja tidak disimpan
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(simpan));
         } catch (e) {
-          // Ignore storage quota issues
+          // Abaikan bila penyimpanan browser penuh / diblokir
         }
       }
 
@@ -1038,7 +905,8 @@
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
       }
 
       // 1. Render Jml Trip dan Pnp Table
@@ -1159,9 +1027,11 @@
             const isCurrent = String(item.year) === '2026';
             return `
               <tr class="${isCurrent ? 'bg-amber-50/75 font-bold text-slate-950' : 'bg-white text-slate-700'}">
-                <td class="py-1 px-2.5 flex items-center gap-1.5">
-                  <span>${escapeHtml(item.year)}</span>
-                  ${isCurrent ? '<span class="text-[9px] uppercase px-1 py-0.2 rounded bg-amber-200 text-amber-900 font-extrabold">Aktif</span>' : ''}
+                <td class="py-1 px-2.5">
+                  <div class="flex items-center gap-1.5">
+                    <span>${escapeHtml(item.year)}</span>
+                    ${isCurrent ? '<span class="text-[9px] uppercase px-1 rounded bg-amber-200 text-amber-900 font-extrabold">Aktif</span>' : ''}
+                  </div>
                 </td>
                 <td class="py-1 px-2.5 text-right border-l border-slate-200 ${dailyColors[idx] || ''}">${formatNumber(item[dailyKey])}</td>
                 <td class="py-1 px-2.5 text-right border-l border-slate-200 ${periodColors[idx] || ''}">${formatNumber(item[periodKey])}</td>
@@ -1179,7 +1049,7 @@
         const codes = state.trend.codes || [];
         strip.innerHTML = dates.map((d, i) => {
           const code = codes[i] || '';
-          const dayNum = d.split(' ')[0];
+          const dayNum = String(d).split(' ')[0];
           const isJan = d.includes('Jan');
           const isActive = code === state.activeDay;
           const isMilestone = code === 'H' || code === 'H+7';
@@ -1190,8 +1060,8 @@
 
           return `
             <div class="flex flex-col rounded px-0.5 py-0.5 ${isActive ? 'ring-1 ring-amber-500 bg-amber-50' : ''}">
-              <span class="text-[9px] font-bold text-slate-800 leading-none">${dayNum}</span>
-              <span class="text-[8px] font-semibold ${badgeClass} rounded mt-0.5 leading-tight">${code}</span>
+              <span class="text-[9px] font-bold text-slate-800 leading-none">${escapeHtml(dayNum)}</span>
+              <span class="text-[8px] font-semibold ${badgeClass} rounded mt-0.5 leading-tight">${escapeHtml(code)}</span>
             </div>
           `;
         }).join('');
@@ -1201,9 +1071,9 @@
       function renderStatusGroups() {
         const buildRow = (groupKey, item) => {
           const statuses = [
-            { code: 'H', label: 'H', activeClass: 'bg-emerald-600 text-white border-emerald-700 shadow-xs' },
-            { code: 'K', label: 'K', activeClass: 'bg-amber-400 text-slate-950 border-amber-500 shadow-xs' },
-            { code: 'M', label: 'M', activeClass: 'bg-rose-600 text-white border-rose-700 shadow-xs' }
+            { code: 'H', label: 'H', activeClass: 'bg-emerald-600 text-white border-emerald-700' },
+            { code: 'K', label: 'K', activeClass: 'bg-amber-400 text-slate-950 border-amber-500' },
+            { code: 'M', label: 'M', activeClass: 'bg-rose-600 text-white border-rose-700' }
           ];
 
           const pillsHtml = statuses.map((st) => {
@@ -1215,7 +1085,7 @@
               <button
                 type="button"
                 data-group="${groupKey}"
-                data-id="${item.id}"
+                data-id="${escapeHtml(item.id)}"
                 data-status="${st.code}"
                 class="status-pill-btn w-8 h-6 rounded font-extrabold text-[11px] border transition cursor-pointer ${cls}">
                 ${st.label}
@@ -1236,22 +1106,6 @@
 
         document.getElementById('bufferZoneContainer').innerHTML =
           state.bufferZone.map((item) => buildRow('bufferZone', item)).join('');
-
-        document.querySelectorAll('.status-pill-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const grp = btn.getAttribute('data-group');
-            const id = btn.getAttribute('data-id');
-            const status = btn.getAttribute('data-status');
-            const target = state[grp].find((x) => x.id === id);
-            if (target) {
-              target.status = status;
-              saveState();
-              renderStatusGroups();
-              renderSopCallout();
-              showToast(`Status ${target.label} diubah ke [${status}].`);
-            }
-          });
-        });
       }
 
       // 4. Update SOP Diversion Banner when Ruas Jalan == 'M'
@@ -1366,15 +1220,21 @@
         document.getElementById('cuacaContainer').innerHTML = state.cuaca.map((w) => {
           const kLower = String(w.kondisi).toLowerCase();
           let iconHtml = `
-            <svg class="w-6 h-6 text-amber-500 mx-auto" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            <svg class="w-6 h-6 text-slate-300 mx-auto" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="8" /><path stroke-linecap="round" d="M8 12h8" />
             </svg>`;
-          if (kLower.includes('hujan')) {
+          if (kLower.includes('cerah') && !kLower.includes('berawan')) {
+            iconHtml = `
+              <svg class="w-6 h-6 text-amber-500 mx-auto" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+              </svg>`;
+          }
+          if (kLower.includes('hujan') || kLower.includes('gerimis')) {
             iconHtml = `
               <svg class="w-6 h-6 text-sky-600 mx-auto" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15zm5 4v2m4-2v2m4-2v2" />
               </svg>`;
-          } else if (kLower.includes('berawan')) {
+          } else if (kLower.includes('berawan') || kLower.includes('kabut')) {
             iconHtml = `
               <svg class="w-6 h-6 text-slate-500 mx-auto" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
@@ -1392,16 +1252,142 @@
         }).join('');
       }
 
-      // 6. Render Chart.js Multi-Year Line Chart
-      function renderTrendChart() {
+      // 6. GRAFIK TREN: Total (3 tahun) / Dari Ulee Lheue / Dari Balohan / Dua Arah + estimasi belum balik
+      const ARAH_LABEL = { ul: 'Dari Ulee Lheue', bal: 'Dari Balohan' };
+      const SATUAN_METRIK = { pnp: 'orang', r2: 'unit R2', r4: 'unit R4+' };
+      let trendChartSig = '';
+
+      function arahTersedia() {
+        const ta = state.trendArah;
+        return !!(ta && ta.dariUL && ta.dariBalohan);
+      }
+
+      function seriArah(asal, metric) {
+        const ta = state.trendArah || {};
+        const src = asal === 'ul' ? ta.dariUL : ta.dariBalohan;
+        return (src && src[metric]) || {};
+      }
+
+      // Hari setelah tanggal acuan yang masih 0 dianggap belum ada data (garis berhenti rapi)
+      const potongMasaDepan = (arr, cutoffIdx) => (Array.isArray(arr) ? arr : []).map((v, i) => (i > cutoffIdx && Number(v) === 0 ? null : v));
+
+      // Estimasi belum balik = kumulatif (dari Ulee Lheue − dari Balohan) sejak 18 Des, sampai indeks tertentu
+      function kumulatifBelumBalik(ul, bal, sampaiIdx) {
+        let cum = 0;
+        let putus = false;
+        return POSKO_KODE.map((_, i) => {
+          if (i > sampaiIdx || putus) return null;
+          const a = ul && ul[i];
+          const b = bal && bal[i];
+          if (a === null || a === undefined || b === null || b === undefined) { putus = true; return null; }
+          cum += (Number(a) || 0) - (Number(b) || 0);
+          return cum;
+        });
+      }
+
+      function dataset3Tahun(series, akhiran, cutoffIdx) {
+        const out = [{
+          label: '2026' + akhiran,
+          data: potongMasaDepan(series.y2026, cutoffIdx),
+          borderColor: '#16A34A', backgroundColor: 'rgba(22, 163, 74, 0.14)',
+          borderWidth: 3, pointRadius: 4, pointBackgroundColor: '#16A34A', fill: true, tension: 0.32
+        }];
+        if (Array.isArray(series.y2025)) {
+          out.push({
+            label: '2025', data: series.y2025,
+            borderColor: '#DC2626', backgroundColor: 'rgba(220, 38, 38, 0.10)',
+            borderWidth: 2.2, pointRadius: 3, pointBackgroundColor: '#DC2626', tension: 0.32
+          });
+        }
+        if (Array.isArray(series.y2024)) {
+          out.push({
+            label: '2024', data: series.y2024,
+            borderColor: '#2563EB', backgroundColor: 'rgba(37, 99, 235, 0.08)',
+            borderWidth: 2, borderDash: [4, 4], pointRadius: 2.5, pointBackgroundColor: '#2563EB', tension: 0.32
+          });
+        }
+        return out;
+      }
+
+      function susunDatasetGrafik(metricKey, mode, cutoffIdx) {
+        if (mode === 'ul' || mode === 'bal') {
+          return { datasets: dataset3Tahun(seriArah(mode, metricKey), ' • ' + ARAH_LABEL[mode], cutoffIdx), dual: false };
+        }
+        if (mode === 'dua') {
+          const ul = seriArah('ul', metricKey);
+          const bal = seriArah('bal', metricKey);
+          const ds = [
+            { type: 'line', label: 'Dari Ulee Lheue', data: potongMasaDepan(ul.y2026, cutoffIdx), yAxisID: 'y', order: 1,
+              borderColor: '#0284C7', backgroundColor: '#0284C7', pointBackgroundColor: '#0284C7', borderWidth: 2.6, pointRadius: 3, tension: 0.32 },
+            { type: 'line', label: 'Dari Balohan', data: potongMasaDepan(bal.y2026, cutoffIdx), yAxisID: 'y', order: 1,
+              borderColor: '#4F46E5', backgroundColor: '#4F46E5', pointBackgroundColor: '#4F46E5', borderWidth: 2.6, pointRadius: 3, tension: 0.32 },
+            { type: 'bar', label: 'Belum balik 2026', data: kumulatifBelumBalik(ul.y2026, bal.y2026, cutoffIdx), yAxisID: 'y1', order: 2,
+              backgroundColor: 'rgba(245, 158, 11, 0.35)', borderColor: '#F59E0B', borderWidth: 1, borderRadius: 2 }
+          ];
+          // Pola tahun lalu (kalau sheet historis sudah diisi per arah) sebagai pembanding untuk prediksi
+          [['2025', '#DC2626'], ['2024', '#2563EB']].forEach(([yr, warna]) => {
+            const k = 'y' + yr;
+            if (Array.isArray(ul[k]) && Array.isArray(bal[k])) {
+              ds.push({ type: 'line', label: 'Belum balik ' + yr, data: kumulatifBelumBalik(ul[k], bal[k], POSKO_KODE.length - 1), yAxisID: 'y1', order: 0,
+                borderColor: warna, backgroundColor: warna, borderDash: [4, 4], borderWidth: 1.6, pointRadius: 0, tension: 0.32 });
+            }
+          });
+          return { datasets: ds, dual: true };
+        }
+        return { datasets: dataset3Tahun(state.trend[metricKey] || state.trend.pnp || {}, ' (LITARU)', cutoffIdx), dual: false };
+      }
+
+      function renderArahControls(mode, metricKey, cutoffIdx) {
+        const ada = arahTersedia();
+        document.querySelectorAll('.chart-arah-btn').forEach((btn) => {
+          const key = btn.getAttribute('data-arah');
+          const disabled = !ada && key !== 'total';
+          btn.disabled = disabled;
+          btn.title = disabled ? 'Data per arah belum tersedia (perbarui Kode.gs di Apps Script)' : '';
+          btn.className = 'chart-arah-btn px-2 py-0.5 rounded font-semibold ' + (key === mode
+            ? 'bg-[#0F294A] text-white cursor-pointer'
+            : (disabled ? 'text-slate-300 cursor-not-allowed' : 'text-slate-600 hover:bg-white cursor-pointer'));
+        });
+
+        const info = document.getElementById('chartArahInfo');
+        if (!info) return;
+        if (!ada) {
+          info.innerHTML = '';
+          return;
+        }
+        const ul = seriArah('ul', metricKey);
+        const bal = seriArah('bal', metricKey);
+        const nilai = kumulatifBelumBalik(ul.y2026, bal.y2026, cutoffIdx)[cutoffIdx];
+        const fmt = (n) => (n > 0 ? '+' : '') + formatNumber(n);
+        let pembanding = '';
+        let pembandingTitle = '';
+        if (Array.isArray(ul.y2025) && Array.isArray(bal.y2025)) {
+          const n25 = kumulatifBelumBalik(ul.y2025, bal.y2025, cutoffIdx)[cutoffIdx];
+          if (n25 !== null && n25 !== undefined) {
+            pembanding = `<span class="hidden min-[1800px]:inline text-slate-400"> • 2025: ${fmt(n25)}</span>`;
+            pembandingTitle = ` Hari yang sama tahun 2025: ${fmt(n25)}.`;
+          }
+        }
+        const tanggal = DAY_DATE_MAP[POSKO_KODE[cutoffIdx]] || '';
+        const satuan = SATUAN_METRIK[metricKey] || '';
+        info.title = `Estimasi belum balik s/d ${tanggal}: ${fmt(nilai || 0)} ${satuan}.${pembandingTitle} `
+          + 'Dihitung dari total berangkat dari Ulee Lheue − total datang dari Balohan sejak 18 Des '
+          + '(lintasan Ulee Lheue–Balohan, tanpa Pulo Aceh). Belum termasuk yang menyeberang sebelum 18 Des.';
+        // Layar sempit: teks dipendekkan supaya tetap satu baris dengan tombol arah
+        info.innerHTML = `Belum balik<span class="hidden 2xl:inline"> s/d ${escapeHtml(tanggal)}</span>: `
+          + `<b class="font-extrabold ${nilai > 0 ? 'text-amber-600' : 'text-slate-700'}">${fmt(nilai || 0)}</b>`
+          + `<span class="hidden 2xl:inline"> ${satuan}</span>${pembanding}`;
+      }
+
+      // animate=false untuk refresh rutin tiap sinkron (grafik tidak kedip)
+      function renderTrendChart(animate = false) {
         const ctx = document.getElementById('litaruTrendChart');
         if (!ctx || typeof Chart === 'undefined') return;
 
         const metricKey = state.chartMetric || 'pnp';
-        const series = state.trend[metricKey] || state.trend.pnp;
-        const labels = state.trend.dates.map((d, i) => `${d} (${state.trend.codes[i]})`);
+        const mode = arahTersedia() ? (state.chartArah || 'total') : 'total';
+        const labels = (state.trend.dates || []).map((d, i) => `${d} (${(state.trend.codes || [])[i] || ''})`);
 
-        // Update active metric button styling
         document.querySelectorAll('.chart-metric-btn').forEach((btn) => {
           const isAct = btn.getAttribute('data-metric') === metricKey;
           btn.className = isAct
@@ -1409,51 +1395,36 @@
             : 'chart-metric-btn px-2 py-0.5 rounded font-semibold text-sky-100 hover:bg-white/10 cursor-pointer';
         });
 
-        // Replace 0 on future dates (after activeDay index) with null so 2026 line stops cleanly
-        const activeIdx = state.trend.codes.indexOf(state.activeDay);
+        const activeIdx = (state.trend.codes || []).indexOf(state.activeDay);
         const cutoffIdx = activeIdx >= 0 ? activeIdx : 6;
-        const data2026 = series.y2026.map((v, idx) => (idx > cutoffIdx && Number(v) === 0 ? null : v));
+        renderArahControls(mode, metricKey, cutoffIdx);
 
-        const datasets = [
-          {
-            label: '2026 (LITARU)',
-            data: data2026,
-            borderColor: '#16A34A',
-            backgroundColor: 'rgba(22, 163, 74, 0.14)',
-            borderWidth: 3,
-            pointRadius: 4,
-            pointBackgroundColor: '#16A34A',
-            fill: true,
-            tension: 0.32
-          },
-          {
-            label: '2025',
-            data: series.y2025,
-            borderColor: '#DC2626',
-            backgroundColor: 'rgba(220, 38, 38, 0.10)',
-            borderWidth: 2.2,
-            pointRadius: 3,
-            pointBackgroundColor: '#DC2626',
-            tension: 0.32
-          },
-          {
-            label: '2024',
-            data: series.y2024,
-            borderColor: '#2563EB',
-            backgroundColor: 'rgba(37, 99, 235, 0.08)',
-            borderWidth: 2,
-            borderDash: [4, 4],
-            pointRadius: 2.5,
-            pointBackgroundColor: '#2563EB',
-            tension: 0.32
-          }
-        ];
+        const { datasets, dual } = susunDatasetGrafik(metricKey, mode, cutoffIdx);
+        const sig = mode + '|' + datasets.map((d) => d.label).join('|');
 
-        if (trendChartInstance) {
+        // Data diperbarui di tempat bila susunan grafik sama; dibuat ulang bila mode/jumlah garis berubah
+        if (trendChartInstance && trendChartSig === sig) {
           trendChartInstance.data.labels = labels;
-          trendChartInstance.data.datasets = datasets;
-          trendChartInstance.update();
+          datasets.forEach((ds, i) => {
+            trendChartInstance.data.datasets[i] = Object.assign(trendChartInstance.data.datasets[i] || {}, ds);
+          });
+          trendChartInstance.update(animate ? undefined : 'none');
           return;
+        }
+        if (trendChartInstance) trendChartInstance.destroy();
+
+        const tickFont = { family: 'Inter', size: 9 };
+        const scales = {
+          x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 9, weight: '600' }, color: '#475569', maxRotation: 0 } },
+          y: { beginAtZero: true, grid: { color: '#E2E8F0' }, ticks: { font: tickFont, color: '#64748B', callback: (val) => Number(val).toLocaleString('id-ID') } }
+        };
+        if (dual) {
+          scales.y1 = {
+            position: 'right',
+            grid: { drawOnChartArea: false },
+            title: { display: true, text: 'Belum balik', font: { family: 'Inter', size: 9, weight: '600' }, color: '#B45309' },
+            ticks: { font: tickFont, color: '#B45309', callback: (val) => Number(val).toLocaleString('id-ID') }
+          };
         }
 
         trendChartInstance = new Chart(ctx, {
@@ -1462,62 +1433,84 @@
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            animation: animate ? undefined : false,
             interaction: { mode: 'index', intersect: false },
             plugins: {
               legend: {
                 position: 'top',
-                labels: {
-                  boxWidth: 12,
-                  boxHeight: 2,
-                  font: { family: 'Inter', size: 10, weight: '600' },
-                  color: '#334155',
-                  padding: 8
-                }
+                labels: { boxWidth: 12, boxHeight: 2, font: { family: 'Inter', size: 10, weight: '600' }, color: '#334155', padding: 6 }
               },
               tooltip: {
                 backgroundColor: '#0F294A',
                 titleFont: { family: 'Inter', size: 11, weight: '700' },
                 bodyFont: { family: 'Inter', size: 11 },
-                padding: 8
+                padding: 8,
+                callbacks: {
+                  label: (c) => (c.parsed.y === null ? null : `${c.dataset.label}: ${Number(c.parsed.y).toLocaleString('id-ID')}`)
+                }
               }
             },
-            scales: {
-              x: {
-                grid: { display: false },
-                ticks: {
-                  font: { family: 'Inter', size: 9, weight: '600' },
-                  color: '#475569',
-                  maxRotation: 0
-                }
-              },
-              y: {
-                beginAtZero: true,
-                grid: { color: '#E2E8F0' },
-                ticks: {
-                  font: { family: 'Inter', size: 9 },
-                  color: '#64748B',
-                  callback: (val) => Number(val).toLocaleString('id-ID')
-                }
-              }
-            }
+            scales
           }
         });
+        // Setelah dibuat, animasi kembali normal untuk interaksi berikutnya
+        if (!animate) trendChartInstance.options.animation = undefined;
+        trendChartSig = sig;
       }
+
+      // 6a. MODAL BERSAMA (jadwal & aduan): buka/tutup, Esc, klik area gelap, auto-tutup bila didiamkan
+      const modalIdleTimers = {};
+
+      function isModalOpen(id) {
+        const m = document.getElementById(id);
+        return !!m && !m.classList.contains('hidden');
+      }
+
+      function resetModalIdle(id) {
+        clearTimeout(modalIdleTimers[id]);
+        modalIdleTimers[id] = setTimeout(() => closeModal(id), MODAL_AUTOCLOSE_MS);
+      }
+
+      function openModal(id, focusId) {
+        const m = document.getElementById(id);
+        if (!m) return;
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        resetModalIdle(id);
+        const f = document.getElementById(focusId);
+        if (f) f.focus();
+      }
+
+      function closeModal(id) {
+        const m = document.getElementById(id);
+        if (!m || m.classList.contains('hidden')) return;
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+        clearTimeout(modalIdleTimers[id]);
+        if (id === 'jadwalModal') clearInterval(jadwalClockTimer);
+      }
+
+      function bindModal(id, closeBtnId) {
+        const m = document.getElementById(id);
+        document.getElementById(closeBtnId).addEventListener('click', () => closeModal(id));
+        m.addEventListener('click', (e) => {
+          if (e.target === m) closeModal(id);
+        });
+        ['pointermove', 'pointerdown', 'wheel', 'keydown'].forEach((evt) => {
+          m.addEventListener(evt, () => { if (isModalOpen(id)) resetModalIdle(id); }, { passive: true });
+        });
+      }
+
+      const isJadwalModalOpen = () => isModalOpen('jadwalModal');
+      const isAduanModalOpen = () => isModalOpen('aduanModal');
 
       // 6b. JADWAL KAPAL — compact card (kolom kiri) + modal lengkap
       let jadwalState = { brkt: [], tiba: [], tanggal: null, source: 'loading', loaded: false };
       let jadwalClockTimer = null;
-      let jadwalIdleTimer = null;
       let jadwalFitRaf = null;
 
       function getJadwalUrl() {
-        try {
-          const fromQuery = new URLSearchParams(window.location.search).get('jadwal');
-          if (fromQuery) return fromQuery.trim();
-        } catch (e) {
-          // Ignore URL parsing issues
-        }
-        return JADWAL_API_URL || '';
+        return urlOverride('jadwal') || JADWAL_API_URL;
       }
 
       function parseJamToMin(raw) {
@@ -1804,11 +1797,6 @@
         });
       }
 
-      function isJadwalModalOpen() {
-        const m = document.getElementById('jadwalModal');
-        return !!m && !m.classList.contains('hidden');
-      }
-
       function renderJadwal() {
         renderJadwalCompact();
         if (isJadwalModalOpen()) renderJadwalModal();
@@ -1821,32 +1809,12 @@
         el.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':');
       }
 
-      function resetJadwalIdle() {
-        clearTimeout(jadwalIdleTimer);
-        jadwalIdleTimer = setTimeout(closeJadwalModal, JADWAL_MODAL_AUTOCLOSE_MS);
-      }
-
       function openJadwalModal() {
-        const m = document.getElementById('jadwalModal');
-        if (!m) return;
         renderJadwalModal();
-        m.classList.remove('hidden');
-        m.classList.add('flex');
         updateJadwalModalClock();
         clearInterval(jadwalClockTimer);
         jadwalClockTimer = setInterval(updateJadwalModalClock, 1000);
-        resetJadwalIdle();
-        const closeBtn = document.getElementById('btnCloseJadwal');
-        if (closeBtn) closeBtn.focus();
-      }
-
-      function closeJadwalModal() {
-        const m = document.getElementById('jadwalModal');
-        if (!m || m.classList.contains('hidden')) return;
-        m.classList.add('hidden');
-        m.classList.remove('flex');
-        clearInterval(jadwalClockTimer);
-        clearTimeout(jadwalIdleTimer);
+        openModal('jadwalModal', 'btnCloseJadwal');
       }
 
       function applyJadwalPayload(payload, source) {
@@ -1901,13 +1869,12 @@
       }
 
       // 6c. ADUAN MASYARAKAT — tabel keluhan mengikuti tanggal acuan + modal daftar aduan
-      let aduanLastSeenId = null;
+      let aduanIdTerlihat = null; // Set id aduan yang sudah tampil; null = belum ada tarikan pertama
       let aduanPulseTimer = null;
-      let aduanIdleTimer = null;
       let aduanFilter = { scope: 'day', kategori: 'all' };
 
       function aduanDateKey(idx) {
-        const d = new Date(ADUAN_PERIODE_MULAI.getFullYear(), ADUAN_PERIODE_MULAI.getMonth(), ADUAN_PERIODE_MULAI.getDate() + idx);
+        const d = new Date(POSKO_MULAI.getFullYear(), POSKO_MULAI.getMonth(), POSKO_MULAI.getDate() + idx);
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       }
 
@@ -1936,12 +1903,17 @@
           period: periodKeys.reduce((sum, k) => sum + countOf(k, cat), 0),
           latest: items.find((it) => it.tgl === dayKey && it.kategori === cat) || null
         }));
+        const belum = ad.belumTampil || {};
+        const belumOf = (key) => Number(belum[key]) || 0;
         return {
           idx,
           dayKey,
           periodKeys,
           items,
           rows,
+          belumDaily: belumOf(dayKey),
+          belumPeriod: periodKeys.reduce((sum, k) => sum + belumOf(k), 0),
+          peringatan: ad.peringatan || '',
           dailyTotal: rows.reduce((s, r) => s + r.daily, 0),
           periodTotal: rows.reduce((s, r) => s + r.period, 0)
         };
@@ -1974,24 +1946,26 @@
         badge.textContent = `GForm${info.jam ? ' • ' + info.jam : ''}`;
         badge.title = info.stale
           ? 'Data aduan tidak ter-update lebih dari 10 menit. Cek tombol Sync GSheet / koneksi.'
-          : 'Jumlah aduan tersinkron dari Google Form aduan masyarakat.';
+          : (state.aduan.peringatan || 'Jumlah aduan terverifikasi admin, dari Google Form aduan masyarakat.');
         badge.className = `text-[10px] font-semibold px-1.5 py-0.5 rounded border tabular-nums whitespace-nowrap ${info.stale
           ? 'bg-amber-400/25 text-amber-100 border-amber-300/40'
           : 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30'}${pulse}`;
       }
 
-      // Notifikasi singkat bila ada aduan baru sejak tarikan data sebelumnya (tidak muncul saat halaman baru dibuka)
+      // Notifikasi singkat bila ada aduan yang baru tampil (baru dicentang admin) sejak tarikan sebelumnya.
+      // Tidak muncul saat halaman baru dibuka.
       function cekAduanBaru(ad) {
         const items = Array.isArray(ad.items) ? ad.items : [];
-        const newest = items.reduce((m, it) => Math.max(m, Number(it.id) || 0), 0);
-        if (aduanLastSeenId !== null && newest > aduanLastSeenId) {
-          const baru = items.filter((it) => (Number(it.id) || 0) > aduanLastSeenId);
-          const top = baru.sort((a, b) => b.id - a.id)[0];
-          setTimeout(() => showToast(`Aduan baru masuk${baru.length > 1 ? ` (${baru.length})` : ''}: ${top.kategori}, ${top.jam} WIB`), 300);
-          clearTimeout(aduanPulseTimer);
-          aduanPulseTimer = setTimeout(() => { aduanPulseTimer = null; renderAduanHeader(); }, 2 * 60 * 1000);
+        if (aduanIdTerlihat !== null) {
+          const baru = items.filter((it) => !aduanIdTerlihat.has(it.id)).sort((a, b) => b.id - a.id);
+          if (baru.length) {
+            const top = baru[0];
+            setTimeout(() => showToast(`Aduan terverifikasi${baru.length > 1 ? ` (${baru.length})` : ''}: ${top.kategori}, ${top.jam} WIB`), 300);
+            clearTimeout(aduanPulseTimer);
+            aduanPulseTimer = setTimeout(() => { aduanPulseTimer = null; renderAduanHeader(); }, 2 * 60 * 1000);
+          }
         }
-        aduanLastSeenId = newest;
+        aduanIdTerlihat = new Set(items.map((it) => it.id));
       }
 
       function aduanKategoriCls(cat) {
@@ -2020,9 +1994,11 @@
           return;
         }
 
+        const belumScope = aduanFilter.scope === 'day' ? view.belumDaily : view.belumPeriod;
         document.getElementById('aduanModalStats').innerHTML = `
           <div class="font-display text-2xl font-extrabold leading-none">${formatNumber(view.dailyTotal)}</div>
-          <div class="text-[10px] text-sky-200 mt-1">aduan ${escapeHtml(activeDate)} • ${formatNumber(view.periodTotal)} periode</div>`;
+          <div class="text-[10px] text-sky-200 mt-1">aduan ${escapeHtml(activeDate)} • ${formatNumber(view.periodTotal)} periode</div>
+          ${belumScope > 0 ? `<div class="text-[10px] text-amber-300 font-semibold mt-0.5" title="Aduan yang belum dicentang admin: menunggu verifikasi atau memang tidak ditampilkan.">+${formatNumber(belumScope)} belum ditampilkan</div>` : ''}`;
 
         const scopeItems = view.items.filter((it) => (aduanFilter.scope === 'day'
           ? it.tgl === view.dayKey
@@ -2045,11 +2021,16 @@
         }).join('');
 
         const shown = aduanFilter.kategori === 'all' ? scopeItems : scopeItems.filter((it) => it.kategori === aduanFilter.kategori);
+        const banner = view.peringatan
+          ? `<li class="px-4 sm:px-6 py-2.5 bg-amber-50 text-amber-800 text-xs font-semibold border-b border-amber-200">⚠ ${escapeHtml(view.peringatan)}</li>`
+          : (belumScope > 0
+            ? `<li class="px-4 sm:px-6 py-2 bg-slate-50 text-slate-500 text-[11px]">${formatNumber(belumScope)} aduan lain belum dicentang admin, jadi belum ditampilkan &amp; belum dihitung.</li>`
+            : '');
         if (!shown.length) {
-          list.innerHTML = '<li class="py-10 text-center text-slate-400 text-xs">Tidak ada aduan untuk pilihan ini.</li>';
+          list.innerHTML = banner + '<li class="py-10 text-center text-slate-400 text-xs">Tidak ada aduan terverifikasi untuk pilihan ini.</li>';
           return;
         }
-        list.innerHTML = shown.map((it) => `
+        list.innerHTML = banner + shown.map((it) => `
           <li class="px-4 sm:px-6 py-2.5 flex items-start gap-3 hover:bg-slate-50">
             <div class="w-12 shrink-0 text-right">
               <div class="font-display text-sm font-extrabold text-[#0F294A] tabular-nums leading-tight">${escapeHtml(it.jam)}</div>
@@ -2058,6 +2039,7 @@
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
                 <span class="inline-block rounded border px-1.5 py-px text-[10px] font-bold ${aduanKategoriCls(it.kategori)}">${escapeHtml(it.kategori)}</span>
+                ${it.diringkas ? '<span class="text-[10px] text-slate-500 font-medium">• diringkas admin</span>' : ''}
                 ${Number(it.foto) > 0 ? `<span class="text-[10px] text-slate-500 font-medium">• ${Number(it.foto)} foto terlampir</span>` : ''}
               </div>
               <p class="text-xs text-slate-700 leading-snug">${escapeHtml(it.teks)}</p>
@@ -2066,142 +2048,10 @@
         `).join('');
       }
 
-      function isAduanModalOpen() {
-        const m = document.getElementById('aduanModal');
-        return !!m && !m.classList.contains('hidden');
-      }
-
-      function resetAduanIdle() {
-        clearTimeout(aduanIdleTimer);
-        aduanIdleTimer = setTimeout(closeAduanModal, JADWAL_MODAL_AUTOCLOSE_MS);
-      }
-
       function openAduanModal() {
-        const m = document.getElementById('aduanModal');
-        if (!m) return;
         aduanFilter = { scope: 'day', kategori: 'all' };
         renderAduanModal();
-        m.classList.remove('hidden');
-        m.classList.add('flex');
-        resetAduanIdle();
-        const closeBtn = document.getElementById('btnCloseAduan');
-        if (closeBtn) closeBtn.focus();
-      }
-
-      function closeAduanModal() {
-        const m = document.getElementById('aduanModal');
-        if (!m || m.classList.contains('hidden')) return;
-        m.classList.add('hidden');
-        m.classList.remove('flex');
-        clearTimeout(aduanIdleTimer);
-      }
-
-      // 7. Editor Modal Builder & Saver
-      function openEditorModal() {
-        // Trips
-        const tripBox = document.getElementById('modalTripInputs');
-        tripBox.innerHTML = state.trips.map((t, idx) => `
-          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
-            <div class="font-bold text-slate-900">${escapeHtml(t.label)} <span class="text-slate-500 font-normal">(${escapeHtml(t.sublabel)})</span></div>
-            <div class="grid grid-cols-2 gap-2">
-              <label class="block">
-                <span class="text-[10px] font-semibold text-slate-600">Trip K. Cepat</span>
-                <input type="number" min="0" data-trip-idx="${idx}" data-field="cepatTrip" value="${t.cepatTrip}" class="mt-0.5 w-full px-2 py-1 border border-slate-300 rounded bg-white" />
-              </label>
-              <label class="block">
-                <span class="text-[10px] font-semibold text-slate-600">Pnp K. Cepat</span>
-                <input type="number" min="0" data-trip-idx="${idx}" data-field="cepatPnp" value="${t.cepatPnp}" class="mt-0.5 w-full px-2 py-1 border border-slate-300 rounded bg-white" />
-              </label>
-              <label class="block">
-                <span class="text-[10px] font-semibold text-slate-600">Trip K. ASDP</span>
-                <input type="number" min="0" data-trip-idx="${idx}" data-field="asdpTrip" value="${t.asdpTrip}" class="mt-0.5 w-full px-2 py-1 border border-slate-300 rounded bg-white" />
-              </label>
-              <label class="block">
-                <span class="text-[10px] font-semibold text-slate-600">Pnp K. ASDP</span>
-                <input type="number" min="0" data-trip-idx="${idx}" data-field="asdpPnp" value="${t.asdpPnp}" class="mt-0.5 w-full px-2 py-1 border border-slate-300 rounded bg-white" />
-              </label>
-            </div>
-          </div>
-        `).join('');
-
-        // YoY
-        const yoyBox = document.getElementById('modalYoyRows');
-        yoyBox.innerHTML = state.yoy.map((y, idx) => `
-          <tr>
-            <td class="p-2 font-bold text-slate-900">${escapeHtml(y.year)}</td>
-            <td class="p-1.5"><input type="number" min="0" data-yoy-idx="${idx}" data-field="pnpDaily" value="${y.pnpDaily}" class="w-20 px-1.5 py-1 border border-slate-300 rounded" /></td>
-            <td class="p-1.5"><input type="number" min="0" data-yoy-idx="${idx}" data-field="pnpPeriod" value="${y.pnpPeriod}" class="w-24 px-1.5 py-1 border border-slate-300 rounded" /></td>
-            <td class="p-1.5"><input type="number" min="0" data-yoy-idx="${idx}" data-field="r2Daily" value="${y.r2Daily}" class="w-20 px-1.5 py-1 border border-slate-300 rounded" /></td>
-            <td class="p-1.5"><input type="number" min="0" data-yoy-idx="${idx}" data-field="r2Period" value="${y.r2Period}" class="w-24 px-1.5 py-1 border border-slate-300 rounded" /></td>
-            <td class="p-1.5"><input type="number" min="0" data-yoy-idx="${idx}" data-field="r4Daily" value="${y.r4Daily}" class="w-20 px-1.5 py-1 border border-slate-300 rounded" /></td>
-            <td class="p-1.5"><input type="number" min="0" data-yoy-idx="${idx}" data-field="r4Period" value="${y.r4Period}" class="w-24 px-1.5 py-1 border border-slate-300 rounded" /></td>
-          </tr>
-        `).join('');
-
-        // Keluhan
-        const kelBox = document.getElementById('modalKeluhanRows');
-        kelBox.innerHTML = state.keluhan.map((k, idx) => `
-          <div class="grid grid-cols-12 gap-1.5 items-center">
-            <span class="col-span-4 font-semibold text-slate-700">${escapeHtml(k.kategori)}</span>
-            <input type="text" data-kel-idx="${idx}" data-field="status" value="${escapeHtml(k.status)}" class="col-span-3 px-2 py-1 border border-slate-300 rounded" />
-            <input type="text" data-kel-idx="${idx}" data-field="uraian" value="${escapeHtml(k.uraian)}" class="col-span-5 px-2 py-1 border border-slate-300 rounded" />
-          </div>
-        `).join('');
-
-        // Kecelakaan
-        const kecBox = document.getElementById('modalKecelakaanRows');
-        kecBox.innerHTML = state.kecelakaan.map((c, idx) => `
-          <div class="grid grid-cols-12 gap-1.5 items-center">
-            <span class="col-span-4 font-semibold text-slate-700">${escapeHtml(c.area)}</span>
-            <input type="text" data-kec-idx="${idx}" data-field="kejadian" value="${escapeHtml(c.kejadian)}" class="col-span-3 px-2 py-1 border border-slate-300 rounded" />
-            <input type="text" data-kec-idx="${idx}" data-field="keterangan" value="${escapeHtml(c.keterangan)}" class="col-span-5 px-2 py-1 border border-slate-300 rounded" />
-          </div>
-        `).join('');
-
-        // Cuaca
-        const cuacaBox = document.getElementById('modalCuacaRows');
-        cuacaBox.innerHTML = state.cuaca.map((w, idx) => `
-          <div class="grid grid-cols-12 gap-1.5 items-center">
-            <span class="col-span-3 font-semibold text-slate-700">${escapeHtml(w.waktu)}</span>
-            <input type="text" data-cuaca-idx="${idx}" data-field="kondisi" value="${escapeHtml(w.kondisi)}" class="col-span-4 px-2 py-1 border border-slate-300 rounded" />
-            <input type="text" data-cuaca-idx="${idx}" data-field="detail" value="${escapeHtml(w.detail)}" class="col-span-5 px-2 py-1 border border-slate-300 rounded" />
-          </div>
-        `).join('');
-
-        document.getElementById('editorModal').classList.remove('hidden');
-      }
-
-      function saveEditorModal() {
-        document.querySelectorAll('[data-trip-idx]').forEach((inp) => {
-          const i = Number(inp.getAttribute('data-trip-idx'));
-          const f = inp.getAttribute('data-field');
-          state.trips[i][f] = Number(inp.value) || 0;
-        });
-        document.querySelectorAll('[data-yoy-idx]').forEach((inp) => {
-          const i = Number(inp.getAttribute('data-yoy-idx'));
-          const f = inp.getAttribute('data-field');
-          state.yoy[i][f] = Number(inp.value) || 0;
-        });
-        document.querySelectorAll('[data-kel-idx]').forEach((inp) => {
-          const i = Number(inp.getAttribute('data-kel-idx'));
-          const f = inp.getAttribute('data-field');
-          state.keluhan[i][f] = inp.value;
-        });
-        document.querySelectorAll('[data-kec-idx]').forEach((inp) => {
-          const i = Number(inp.getAttribute('data-kec-idx'));
-          const f = inp.getAttribute('data-field');
-          state.kecelakaan[i][f] = inp.value;
-        });
-        document.querySelectorAll('[data-cuaca-idx]').forEach((inp) => {
-          const i = Number(inp.getAttribute('data-cuaca-idx'));
-          const f = inp.getAttribute('data-field');
-          state.cuaca[i][f] = inp.value;
-        });
-
-        saveState();
-        renderAll();
-        document.getElementById('editorModal').classList.add('hidden');
-        showToast('Perubahan data diterapkan ke dashboard.');
+        openModal('aduanModal', 'btnCloseAduan');
       }
 
       function renderAll() {
@@ -2218,16 +2068,36 @@
         if (isAduanModalOpen()) renderAduanModal();
       }
 
-      // Bind Global UI Controls
-      document.getElementById('activeDaySelect').addEventListener('change', (e) => {
-        state.activeDay = e.target.value;
-        saveState();
+      // Semua tampilan yang bergantung pada tanggal acuan
+      function renderSesuaiAcuan() {
+        const daySelect = document.getElementById('activeDaySelect');
+        if (daySelect) daySelect.value = state.activeDay;
         renderTrips();
         renderYoyTables();
         renderPoskoCalendarStrip();
-        renderTrendChart();
+        renderTrendChart(true);
         renderRightMonitoring(); // tabel keluhan ikut tanggal acuan
         if (isAduanModalOpen()) renderAduanModal();
+      }
+
+      // Acuan ikut pindah ke hari ini saat lewat tengah malam (layar posko yang menyala terus),
+      // kecuali petugas sedang sengaja memilih tanggal lain.
+      let acuanIkutHariIni = true;
+      function cekGantiHari() {
+        const hariIni = getDefaultActiveDayByToday();
+        if (!acuanIkutHariIni || hariIni === state.activeDay) return;
+        state.activeDay = hariIni;
+        saveState();
+        renderSesuaiAcuan();
+        fetchRealtimeWeather();
+      }
+
+      // ===================== KONTROL =====================
+      document.getElementById('activeDaySelect').addEventListener('change', (e) => {
+        state.activeDay = e.target.value;
+        acuanIkutHariIni = state.activeDay === getDefaultActiveDayByToday();
+        saveState();
+        renderSesuaiAcuan();
         showToast(`Periode acuan diubah ke ${state.activeDay} (${DAY_DATE_MAP[state.activeDay] || ''}).`);
       });
 
@@ -2235,7 +2105,16 @@
         btn.addEventListener('click', () => {
           state.chartMetric = btn.getAttribute('data-metric');
           saveState();
-          renderTrendChart();
+          renderTrendChart(true);
+        });
+      });
+
+      document.querySelectorAll('.chart-arah-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (btn.disabled) return;
+          state.chartArah = btn.getAttribute('data-arah');
+          saveState();
+          renderTrendChart(true);
         });
       });
 
@@ -2243,36 +2122,37 @@
         fetchFromGoogleSheets(false);
       });
 
-      // Jadwal kapal: buka/tutup modal (tombol, Esc, klik area gelap), auto-tutup bila didiamkan
-      document.getElementById('btnOpenJadwal').addEventListener('click', openJadwalModal);
-      document.getElementById('btnCloseJadwal').addEventListener('click', closeJadwalModal);
-      const jadwalModalEl = document.getElementById('jadwalModal');
-      jadwalModalEl.addEventListener('click', (e) => {
-        if (e.target === jadwalModalEl) closeJadwalModal();
-      });
-      ['pointermove', 'pointerdown', 'wheel', 'keydown'].forEach((evt) => {
-        jadwalModalEl.addEventListener(evt, () => { if (isJadwalModalOpen()) resetJadwalIdle(); }, { passive: true });
-      });
-      document.addEventListener('keydown', (e) => {
-        if (e.key !== 'Escape') return;
-        if (isJadwalModalOpen()) closeJadwalModal();
-        if (isAduanModalOpen()) closeAduanModal();
+      // Status H/K/M: hanya mengubah tampilan di layar ini; sinkron berikutnya kembali ke nilai di sheet
+      ['parkirInapContainer', 'bufferZoneContainer'].forEach((id) => {
+        document.getElementById(id).addEventListener('click', (e) => {
+          const btn = e.target.closest('.status-pill-btn');
+          if (!btn) return;
+          const grp = btn.getAttribute('data-group');
+          const target = (state[grp] || []).find((x) => String(x.id) === btn.getAttribute('data-id'));
+          if (!target) return;
+          target.status = btn.getAttribute('data-status');
+          saveState();
+          renderStatusGroups();
+          renderSopCallout();
+          showToast(`Status ${target.label} diubah ke [${target.status}].`);
+        });
       });
 
-      // Aduan masyarakat: buka/tutup modal, filter tanggal & kategori
+      // Modal jadwal & aduan
+      document.getElementById('btnOpenJadwal').addEventListener('click', openJadwalModal);
       document.getElementById('btnOpenAduan').addEventListener('click', openAduanModal);
-      document.getElementById('btnCloseAduan').addEventListener('click', closeAduanModal);
-      const aduanModalEl = document.getElementById('aduanModal');
-      aduanModalEl.addEventListener('click', (e) => {
-        if (e.target === aduanModalEl) { closeAduanModal(); return; }
+      bindModal('jadwalModal', 'btnCloseJadwal');
+      bindModal('aduanModal', 'btnCloseAduan');
+      document.getElementById('aduanModal').addEventListener('click', (e) => {
         const scopeBtn = e.target.closest('[data-aduan-scope]');
         const catBtn = e.target.closest('[data-aduan-cat]');
         if (scopeBtn) { aduanFilter.scope = scopeBtn.getAttribute('data-aduan-scope'); renderAduanModal(); }
         if (catBtn) { aduanFilter.kategori = catBtn.getAttribute('data-aduan-cat'); renderAduanModal(); }
       });
-      ['pointermove', 'pointerdown', 'wheel', 'keydown'].forEach((evt) => {
-        aduanModalEl.addEventListener(evt, () => { if (isAduanModalOpen()) resetAduanIdle(); }, { passive: true });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') ['jadwalModal', 'aduanModal'].forEach(closeModal);
       });
+
       if (typeof ResizeObserver !== 'undefined') {
         const ro = new ResizeObserver(scheduleFitJadwal);
         ['jadwalListBrkt', 'jadwalListTiba'].forEach((id) => {
@@ -2283,17 +2163,17 @@
         window.addEventListener('resize', scheduleFitJadwal);
       }
 
-      // Initial render, live weather & auto-sync if Google Sheets Web App URL is configured
+      // ===================== MULAI =====================
       renderAll();
       fetchRealtimeWeather();
-      setInterval(fetchRealtimeWeather, 30 * 60 * 1000); // Refresh weather every 30 min
+      setInterval(fetchRealtimeWeather, 30 * 60 * 1000); // cuaca tiap 30 menit
       fetchJadwalKapal();
       setInterval(fetchJadwalKapal, JADWAL_REFRESH_MS);
-      setInterval(renderJadwal, 30 * 1000); // perbarui status "berikutnya / berlayar / selesai" tanpa menunggu API
+      setInterval(() => { cekGantiHari(); renderJadwal(); }, 30 * 1000); // status kapal & pergantian hari
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleFitJadwal);
       if (getGasUrl()) {
         fetchFromGoogleSheets(true);
-        setupAutoRefresh();
+        setInterval(() => fetchFromGoogleSheets(true), 60 * 1000); // data master tiap 1 menit
       }
     })();
   </script>
