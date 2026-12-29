@@ -61,6 +61,16 @@
       flex: 1 0 26px;
       max-height: 40px;
     }
+    /* Kartu cuaca BMKG: bagian detail disembunyikan bila tinggi kartu tidak cukup (diatur JS lewat data-size) */
+    #cuacaContainer[data-size="m"] .cuaca-timeline,
+    #cuacaContainer[data-size="s"] .cuaca-timeline,
+    #cuacaContainer[data-size="s"] .cuaca-harian,
+    #cuacaContainer[data-size="xs"] .cuaca-timeline,
+    #cuacaContainer[data-size="xs"] .cuaca-harian,
+    #cuacaContainer[data-size="xs"] .cuaca-sub,
+    #cuacaContainer[data-size="xs"] .cuaca-risiko-judul { display: none; }
+    #cuacaContainer[data-size="xs"] { gap: 4px; padding-top: 4px; padding-bottom: 4px; }
+    #cuacaContainer[data-size="xs"] .cuaca-ikon-utama { width: 2.25rem; height: 2.25rem; }
     /* Mode padat untuk layar pendek (laptop 768p / browser tidak fullscreen) agar dashboard tetap satu layar */
     @media (min-width: 1024px) and (max-height: 800px) {
       #leftCol { gap: 6px; }
@@ -457,11 +467,10 @@
             <h2 class="font-display text-xs font-bold uppercase tracking-wide">
               Monitoring Kondisi Cuaca
             </h2>
-            <span id="weatherSourceBadge" class="text-[10px] text-emerald-300 font-semibold">Real-Time • Ulee Lheue</span>
+            <span id="weatherSourceBadge" class="text-[10px] text-emerald-300 font-semibold truncate">Memuat…</span>
           </div>
-          <div id="cuacaContainer" class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 text-xs flex-1">
-            <!-- Populated via JS (Open-Meteo Real-Time) -->
-          </div>
+          <!-- Diisi JS: cuaca maritim BMKG (Perairan Sabang Banda Aceh), cadangan Open-Meteo -->
+          <div id="cuacaContainer" class="flex-1 min-h-0 overflow-hidden text-xs"></div>
         </div>
 
       </section>
@@ -560,6 +569,8 @@
           <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Berikutnya</span>
           <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-500 animate-pulse"></span>Dalam pelayaran</span>
           <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-slate-300"></span>Selesai</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Batal</span>
+          <span class="text-slate-400">• Status kapal mengikuti papan jadwal</span>
           <span id="jadwalDurasiNote" class="text-slate-400"></span>
         </div>
         <span>Jadwal dapat berubah sewaktu-waktu sesuai kondisi operasional • Esc / klik di luar untuk menutup</span>
@@ -598,7 +609,7 @@
       </div>
 
       <div class="bg-white border-t border-slate-200 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[10px] text-slate-500 shrink-0">
-        <span>• Nama pelapor tidak ditampilkan • Data pribadi &amp; kata kasar disamarkan otomatis • Foto &amp; data lengkap ada di GSheet aduan</span>
+        <span>Nama pelapor tidak ditampilkan • Data pribadi &amp; kata kasar disamarkan otomatis • Foto &amp; data lengkap ada di GSheet aduan</span>
         <span>Esc / klik di luar untuk menutup</span>
       </div>
     </div>
@@ -617,22 +628,30 @@
       // Web App Apps Script master dashboard (Kode.gs + Aduan.gs)
       const HARDCODED_GAS_URL = 'https://script.google.com/macros/s/AKfycbyiO6WqNZgT1RNytK-nIYn28X4uUy77xQAd4h6l-xFkVgtDc08CWrLg8mkTKUb5RZzpVQ/exec';
 
-      // ---- Jadwal Kapal (API Apps Script papan jadwal) ----
-      // PENTING: ganti dengan URL Web App yang berakhiran /exec (https://script.google.com/macros/s/.../exec).
-      // Link "script.googleusercontent.com/macros/echo?user_content_key=..." di bawah ini hanya snapshot
-      // sekali jalan (isinya tidak ikut berubah), jadi cuma cocok untuk uji coba.
-      const JADWAL_API_URL = 'https://script.googleusercontent.com/macros/echo?user_content_key=AYwcFuqEQVKkSm__UGg2_jnEVG67gD-22DFoOvSUwvshwPkmYvA7IVa_aRGZmGI_3-0OukAiyFEkHeMz99hZH98uEyfHxr1FSlfdyImgjD4ocN8TXPkEPTSipIe_BMNkV_H9NlkRKKyy7HZG242mO-0kWQ8JSP5D6FL3VmG4reYWIg2oXeWNvjHzJWxPOuLyOp_HL2te9axgLoSsz3dQtfYFchsMhMTfz_UES-cukW7c5x4-fdoaEJi5OhzT1OP80wrouHH33EsJB0bTaTMaGQhsm_mcsgiHew&lib=MMQNzrL-XmhCXua-DOXgSG1nDM_qC8UAF';
+      // ---- Jadwal Kapal (Web App /exec papan jadwal) ----
+      // Field yang dibaca per kapal: Nama Kapal, Jenis Kapal, Jam, Tujuan, STATUS.
+      const JADWAL_API_URL = 'https://script.google.com/macros/s/AKfycbwSoQXc8TMicbkk0NZI0LP4RIuu264NzF6KPKqZzwoaIFI-RRJaZsgTcfgdX2NtqAm0gQ/exec';
       const JADWAL_CACHE_KEY = 'litaru_ulee_lheue_jadwal_cache_v1';
       // API hanya memuat jam BERANGKAT. Jam tiba di Ulee Lheue = jam berangkat dari Balohan + durasi layar.
       const DURASI_LAYAR_MENIT = { roro: 120, cepat: 45 };
       const JADWAL_REFRESH_MS = 60 * 1000;  // tarik ulang API jadwal tiap 1 menit
       const JADWAL_STALE_MENIT = 30;        // badge kuning bila data jadwal tidak berubah > 30 menit
 
-      // Uji coba URL lewat alamat halaman: index.html?api=... atau ?jadwal=...
-      // Hanya URL Apps Script yang diterima. Ubah ke false kalau semua URL di atas sudah permanen.
-      const IZINKAN_OVERRIDE_URL = true;
+      // Uji coba URL lewat alamat halaman: index.html?api=... atau ?jadwal=... (hanya URL Apps Script).
+      // Dimatikan karena semua URL di atas sudah permanen; ubah ke true hanya saat uji coba.
+      const IZINKAN_OVERRIDE_URL = false;
 
       const MODAL_AUTOCLOSE_MS = 3 * 60 * 1000; // modal tertutup sendiri bila didiamkan 3 menit
+
+      // ---- Cuaca maritim BMKG (diambil Kode.gs dari bmkg.go.id/publik/maritim/P.A.04) ----
+      // Wajib mencantumkan BMKG sebagai sumber data (ketentuan penggunaan data BMKG).
+      // Ambang risiko tinggi keselamatan pelayaran menurut BMKG: angin > X knot dan gelombang > Y meter.
+      const AMBANG_PELAYARAN = [
+        { nama: 'Perahu nelayan', pendek: 'Perahu', angin: 15, gel: 1.25 },
+        { nama: 'Kapal tongkang', pendek: 'Tongkang', angin: 16, gel: 1.5 },
+        { nama: 'Kapal feri', pendek: 'Feri', angin: 21, gel: 2.5 },
+        { nama: 'Kapal besar', pendek: 'Kapal besar', angin: 27, gel: 4 }
+      ];
 
       // ---- Aduan Masyarakat (GForm → GSheet aduan → Apps Script master → payload.aduan) ----
       const KATEGORI_ADUAN = ['Fasilitas Pelabuhan', 'Petugas', 'Operator'];
@@ -710,8 +729,9 @@
         ],
         // Diisi dari payload.aduan (Aduan.gs). Selama null, tabel keluhan memakai input manual di atas.
         aduan: null,
-        // Cuaca tidak pernah disimpan ke cache (bisa basi); selalu diambil ulang dari Open-Meteo.
-        cuaca: cuacaPlaceholder('Memuat…', '-')
+        // Cuaca tidak pernah disimpan ke cache browser (bisa basi).
+        cuaca: cuacaPlaceholder('Memuat…', '-'),   // cadangan Open-Meteo
+        cuacaMaritim: null                         // utama: BMKG lewat Kode.gs
       };
 
       let state = loadState();
@@ -736,7 +756,6 @@
       }
 
       async function fetchRealtimeWeather() {
-        const badge = document.getElementById('weatherSourceBadge');
         try {
           const weatherUrl = 'https://api.open-meteo.com/v1/forecast?latitude=5.55769&longitude=95.28514&daily=weather_code,temperature_2m_max,wind_speed_10m_max&timezone=Asia%2FJakarta&forecast_days=3';
           const marineUrl = 'https://marine-api.open-meteo.com/v1/marine?latitude=5.55769&longitude=95.28514&daily=wave_height_max&timezone=Asia%2FJakarta&forecast_days=3';
@@ -768,17 +787,15 @@
               };
             });
             cuacaTanggal = new Date().toDateString();
-            renderRightMonitoring();
-            if (badge) badge.textContent = 'Live • Open-Meteo & Marine';
+            renderCuaca();
           }
         } catch (err) {
           console.warn('Weather API fallback:', err);
-          if (badge) badge.textContent = 'Fallback • Offline';
           // Jangan tampilkan prakiraan hari lain sebagai "Hari Ini"
           if (cuacaTanggal !== new Date().toDateString()) {
             state.cuaca = cuacaPlaceholder('Tidak tersedia', 'Cek prakiraan BMKG');
-            renderRightMonitoring();
           }
+          renderCuaca();
         }
       }
 
@@ -843,6 +860,11 @@
             if (Array.isArray(payload.bufferZone) && payload.bufferZone.length) state.bufferZone = payload.bufferZone;
             if (Array.isArray(payload.keluhan) && payload.keluhan.length) state.keluhan = payload.keluhan;
             if (Array.isArray(payload.kecelakaan) && payload.kecelakaan.length) state.kecelakaan = payload.kecelakaan;
+            if (payload.cuacaMaritim && payload.cuacaMaritim.ok && Array.isArray(payload.cuacaMaritim.forecast)) {
+              state.cuacaMaritim = payload.cuacaMaritim;
+            } else if (payload.cuacaMaritim && payload.cuacaMaritim.ok === false) {
+              console.warn('Cuaca BMKG error:', payload.cuacaMaritim.error);
+            }
             if (payload.aduan && payload.aduan.ok !== false && payload.aduan.counts) {
               cekAduanBaru(payload.aduan);
               state.aduan = payload.aduan;
@@ -879,6 +901,7 @@
           const raw = localStorage.getItem(STORAGE_KEY);
           const st = Object.assign(cloneDefault(), raw ? JSON.parse(raw) : {});
           st.cuaca = cloneDefault().cuaca;
+          st.cuacaMaritim = null;
           return st;
         } catch (e) {
           return cloneDefault();
@@ -887,7 +910,7 @@
 
       function saveState() {
         try {
-          const { cuaca, ...simpan } = state; // cuaca sengaja tidak disimpan
+          const { cuaca, cuacaMaritim, ...simpan } = state; // cuaca sengaja tidak disimpan
           localStorage.setItem(STORAGE_KEY, JSON.stringify(simpan));
         } catch (e) {
           // Abaikan bila penyimpanan browser penuh / diblokir
@@ -1230,39 +1253,242 @@
           `;
         }).join('');
 
-        document.getElementById('cuacaContainer').innerHTML = state.cuaca.map((w) => {
-          const kLower = String(w.kondisi).toLowerCase();
-          let iconHtml = `
-            <svg class="w-6 h-6 text-slate-300 mx-auto" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="8" /><path stroke-linecap="round" d="M8 12h8" />
-            </svg>`;
-          if (kLower.includes('cerah') && !kLower.includes('berawan')) {
-            iconHtml = `
-              <svg class="w-6 h-6 text-amber-500 mx-auto" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-              </svg>`;
-          }
-          if (kLower.includes('hujan') || kLower.includes('gerimis')) {
-            iconHtml = `
-              <svg class="w-6 h-6 text-sky-600 mx-auto" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15zm5 4v2m4-2v2m4-2v2" />
-              </svg>`;
-          } else if (kLower.includes('berawan') || kLower.includes('kabut')) {
-            iconHtml = `
-              <svg class="w-6 h-6 text-slate-500 mx-auto" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
-              </svg>`;
-          }
+        renderCuaca();
+      }
 
-          return `
-            <div class="p-2.5 text-center bg-white hover:bg-slate-50 flex flex-col justify-center">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">${escapeHtml(w.waktu)}</div>
-              <div class="my-0.5">${iconHtml}</div>
-              <div class="font-bold text-slate-900 text-xs mt-1">${escapeHtml(w.kondisi)}</div>
-              <div class="text-[10px] text-slate-600 leading-tight mt-0.5">${escapeHtml(w.detail)}</div>
+      // 5b. CUACA: utama BMKG maritim (Perairan Sabang Banda Aceh), cadangan Open-Meteo
+      const fmtDes = (n, d = 1) => Number(n || 0).toLocaleString('id-ID', { maximumFractionDigits: d });
+      const ARAH_DERAJAT = { 'utara': 0, 'timur laut': 45, 'timur': 90, 'tenggara': 135, 'selatan': 180, 'barat daya': 225, 'barat': 270, 'barat laut': 315 };
+
+      // Ikon cuaca (SVG) dari teks kondisi BMKG / Open-Meteo
+      function ikonCuaca(kondisi, cls) {
+        const k = String(kondisi || '').toLowerCase();
+        const awan = (y, warna, isi) => `<path d="M7.5 ${y}h9.25a3.75 3.75 0 0 0 .6-7.45 5.25 5.25 0 0 0-10.1-1.3A4.4 4.4 0 0 0 7.5 ${y}z" stroke="${warna}" fill="${isi || 'none'}"/>`;
+        const matahari = (cx, cy, r, sinar) => `<circle cx="${cx}" cy="${cy}" r="${r}" stroke="#F59E0B" fill="#FEF3C7"/>`
+          + (sinar ? `<path stroke="#F59E0B" d="M${cx} ${cy - r - 3}v1.6M${cx} ${cy + r + 1.4}v1.6M${cx - r - 3} ${cy}h1.6M${cx + r + 1.4} ${cy}h1.6M${cx - r - 1.9} ${cy - r - 1.9}l1.1 1.1M${cx + r + 0.8} ${cy + r + 0.8}l1.1 1.1M${cx - r - 1.9} ${cy + r + 1.9}l1.1-1.1M${cx + r + 0.8} ${cy - r - 0.8}l1.1-1.1"/>` : '');
+        const tetes = (n, warna) => [9, 12.5, 16, 10.7, 14.2].slice(0, n).map((x, i) => `<path stroke="${warna}" d="M${x} ${i < 3 ? 17.5 : 20.5}l-.9 2"/>`).join('');
+        const petir = '<path d="M13 13.2l-2.6 4.3h2.8l-1.8 4" stroke="#CA8A04" fill="none" stroke-width="2"/>';
+        let isi;
+        if (k.includes('petir')) isi = awan(15, '#475569', '#E2E8F0') + petir + (k.includes('hujan') ? tetes(2, '#0284C7').replace(/M12\.5[^"]*/, '') : '');
+        else if (k.includes('lebat')) isi = awan(15, '#334155', '#CBD5E1') + tetes(5, '#1D4ED8');
+        else if (k.includes('hujan sedang') || k.includes('hujan lokal')) isi = awan(15, '#475569', '#E2E8F0') + tetes(3, '#0284C7');
+        else if (k.includes('hujan') || k.includes('gerimis')) isi = awan(15, '#64748B', '#F1F5F9') + tetes(2, '#0EA5E9');
+        else if (k.includes('kabur') || k.includes('kabut') || k.includes('asap')) isi = '<path stroke="#94A3B8" d="M4 8h12M3 12h18M6 16h14M4 20h10"/>';
+        else if (k.includes('berawan tebal')) isi = awan(18.5, '#334155', '#CBD5E1');
+        else if (k.includes('cerah berawan') || k.includes('sebagian')) isi = matahari(8, 8, 3, true) + awan(19, '#64748B', '#FFFFFF');
+        else if (k.includes('berawan')) isi = awan(18.5, '#64748B', '#F1F5F9');
+        else if (k.includes('cerah')) isi = matahari(12, 12, 4, true);
+        else isi = '<circle cx="12" cy="12" r="8" stroke="#CBD5E1"/><path stroke="#CBD5E1" d="M8 12h8"/>';
+        return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${isi}</svg>`;
+      }
+
+      // Panah arah (derajat kompas; 0 = ke utara)
+      function panahArah(derajat, cls) {
+        if (derajat === undefined || derajat === null) return '';
+        return `<svg class="${cls}" viewBox="0 0 24 24" style="transform:rotate(${derajat}deg)" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4M6 10l6-6 6 6"/></svg>`;
+      }
+
+      function gelombangCls(kat) {
+        const k = String(kat || '').toLowerCase();
+        if (k.includes('sangat ekstrem')) return 'bg-purple-700 text-white border-purple-800';
+        if (k.includes('ekstrem')) return 'bg-red-600 text-white border-red-700';
+        if (k.includes('sangat tinggi')) return 'bg-red-100 text-red-800 border-red-300';
+        if (k.includes('tinggi')) return 'bg-orange-100 text-orange-800 border-orange-300';
+        if (k.includes('sedang')) return 'bg-amber-100 text-amber-800 border-amber-300';
+        if (k.includes('rendah')) return 'bg-teal-100 text-teal-800 border-teal-300';
+        return 'bg-emerald-100 text-emerald-800 border-emerald-300';
+      }
+
+      function tingkatCuaca(kondisi) {
+        const k = String(kondisi || '').toLowerCase();
+        if (k.includes('hujan petir')) return 9;
+        if (k.includes('petir')) return 8;
+        if (k.includes('lebat')) return 7;
+        if (k.includes('hujan sedang')) return 6;
+        if (k.includes('hujan') || k.includes('gerimis')) return 5;
+        if (k.includes('kabur') || k.includes('kabut') || k.includes('asap')) return 4;
+        if (k.includes('berawan tebal')) return 3;
+        if (k.includes('cerah berawan')) return 1;
+        if (k.includes('berawan')) return 2;
+        return 0;
+      }
+
+      const jamLokal = (f) => escapeHtml(String(f.local_datetime || '').slice(11, 16).replace(':', '.'));
+      const tglLokal = (f) => String(f.local_datetime || '').slice(0, 10);
+      const kunciTgl = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+      // Data BMKG dipakai bila ada slot prakiraan untuk sekarang (maks 3 jam lalu) atau yang akan datang
+      function siapkanBmkg() {
+        const d = state.cuacaMaritim;
+        if (!d || !Array.isArray(d.forecast)) return null;
+        const now = Date.now();
+        const fc = d.forecast
+          .map((f) => Object.assign({}, f, { t: Date.parse(String(f.utc_datetime) + 'Z') }))
+          .filter((f) => !isNaN(f.t))
+          .sort((a, b) => a.t - b.t);
+        if (!fc.length || now - fc[fc.length - 1].t > 3 * 3600000) return null;
+        let iNow = -1;
+        fc.forEach((f, i) => { if (f.t <= now) iNow = i; });
+        return { d, fc, iNow, mulai: iNow < 0, i0: Math.max(iNow, 0) };
+      }
+
+      // Risiko 12 jam ke depan per jenis kapal: 0 aman, 1 waspada (salah satu ambang terlampaui), 2 risiko tinggi (keduanya)
+      function nilaiRisiko(slot) {
+        return AMBANG_PELAYARAN.map((a) => {
+          let lvl = 0;
+          let maxAngin = 0;
+          let maxGel = 0;
+          slot.forEach((f) => {
+            maxAngin = Math.max(maxAngin, Number(f.wind_speed) || 0);
+            maxGel = Math.max(maxGel, Number(f.wave_height) || 0);
+            lvl = Math.max(lvl, ((Number(f.wind_speed) || 0) > a.angin ? 1 : 0) + ((Number(f.wave_height) || 0) > a.gel ? 1 : 0));
+          });
+          return Object.assign({}, a, { lvl, maxAngin, maxGel });
+        });
+      }
+
+      function renderCuacaBmkg(el, b) {
+        const { d, fc, i0, mulai } = b;
+        const cur = fc[i0];
+        const arahAngin = ARAH_DERAJAT[String(cur.wind_from || '').toLowerCase()];
+        const arahArus = ARAH_DERAJAT[String(cur.current_to || '').toLowerCase()];
+
+        const sekarang = `
+          <div class="flex items-center gap-3">
+            ${ikonCuaca(cur.weather, 'cuaca-ikon-utama w-12 h-12 shrink-0')}
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-display text-[15px] font-extrabold text-slate-900 leading-tight">${escapeHtml(cur.weather)}</span>
+                <span class="inline-block rounded-full border px-2 py-px text-[10px] font-bold ${gelombangCls(cur.wave_cat)}">Gelombang ${escapeHtml(cur.wave_cat)}</span>
+              </div>
+              <div class="text-[10px] text-slate-500 tabular-nums mt-0.5">${mulai ? 'Mulai' : 'Pukul'} ${jamLokal(cur)} ${escapeHtml(d.time_zone || 'WIB')} • ${fmtDes(cur.temp_avg, 0)}°C • Kelembapan ${fmtDes(cur.rh_avg, 0)}%</div>
             </div>
-          `;
-        }).join('');
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 mt-2 tabular-nums">
+            <div class="rounded-md bg-slate-50 border border-slate-200 px-2 py-1">
+              <div class="text-[9px] font-bold uppercase tracking-wide text-slate-500">Gelombang</div>
+              <div class="font-display font-extrabold text-slate-900 text-sm leading-tight">${fmtDes(cur.wave_height)} m</div>
+              <div class="cuaca-sub text-[9px] text-slate-500 truncate">${escapeHtml(cur.wave_cat)}</div>
+            </div>
+            <div class="rounded-md bg-slate-50 border border-slate-200 px-2 py-1" title="Angin dari ${escapeHtml(cur.wind_from)} ${fmtDes(cur.wind_speed, 0)} knot, hembusan ${fmtDes(cur.wind_gust, 0)} knot">
+              <div class="text-[9px] font-bold uppercase tracking-wide text-slate-500">Angin</div>
+              <div class="font-display font-extrabold text-slate-900 text-sm leading-tight flex items-center gap-1">${panahArah(arahAngin === undefined ? undefined : (arahAngin + 180) % 360, 'w-3 h-3 text-sky-600')}${fmtDes(cur.wind_speed, 0)} kt</div>
+              <div class="cuaca-sub text-[9px] text-slate-500 truncate" title="Angin dari ${escapeHtml(cur.wind_from)}, hembusan ${fmtDes(cur.wind_gust, 0)} knot">dari ${escapeHtml(cur.wind_from)} • hembusan ${fmtDes(cur.wind_gust, 0)}</div>
+            </div>
+            <div class="rounded-md bg-slate-50 border border-slate-200 px-2 py-1">
+              <div class="text-[9px] font-bold uppercase tracking-wide text-slate-500">Arus</div>
+              <div class="font-display font-extrabold text-slate-900 text-sm leading-tight flex items-center gap-1">${panahArah(arahArus, 'w-3 h-3 text-indigo-600')}${fmtDes(cur.current_speed)} kt</div>
+              <div class="cuaca-sub text-[9px] text-slate-500 truncate">ke ${escapeHtml(cur.current_to)}</div>
+            </div>
+          </div>`;
+
+        const risiko = nilaiRisiko(fc.slice(i0, i0 + 4));
+        const risikoHtml = `
+          <div>
+            <div class="cuaca-risiko-judul text-[9px] font-bold uppercase tracking-wide text-slate-500 mb-0.5" title="Ambang risiko tinggi keselamatan pelayaran dari BMKG (angin & gelombang), dihitung dari prakiraan 12 jam ke depan">Risiko pelayaran 12 jam • ambang BMKG</div>
+            <div class="grid grid-cols-4 gap-1">
+              ${risiko.map((r) => {
+                const gaya = r.lvl === 2 ? ['bg-rose-600 text-white border-rose-700', 'Risiko tinggi'] : (r.lvl === 1 ? ['bg-amber-100 text-amber-900 border-amber-300', 'Waspada'] : ['bg-emerald-50 text-emerald-800 border-emerald-200', 'Aman']);
+                const title = `${r.nama} — ambang BMKG: angin > ${r.angin} knot dan gelombang > ${fmtDes(r.gel, 2)} m. `
+                  + `Maks 12 jam ke depan: angin ${fmtDes(r.maxAngin, 0)} knot, gelombang ${fmtDes(r.maxGel)} m.`;
+                return `<div class="rounded-md border px-1 py-0.5 text-center leading-tight ${gaya[0]}" title="${escapeHtml(title)}">
+                  <div class="text-[9px] font-semibold opacity-90 truncate">${escapeHtml(r.pendek)}</div>
+                  <div class="text-[10px] font-extrabold truncate">${gaya[1]}</div>
+                </div>`;
+              }).join('')}
+            </div>
+          </div>`;
+
+        const berikut = fc.slice(mulai ? 1 : i0 + 1, (mulai ? 1 : i0 + 1) + 8);
+        const timeline = berikut.length ? `
+          <div class="cuaca-timeline">
+            <div class="text-[9px] font-bold uppercase tracking-wide text-slate-500 mb-1">Per 3 jam</div>
+            <div class="grid grid-cols-6 2xl:grid-cols-8 gap-1 text-center tabular-nums">
+              ${berikut.map((f, i) => `
+                <div class="rounded-md border border-slate-200 py-1 ${i >= 6 ? 'hidden 2xl:block' : ''}" title="${escapeHtml(`${tglLokal(f)} ${jamLokal(f)} • ${f.weather} • gelombang ${fmtDes(f.wave_height)} m (${f.wave_cat}) • angin ${fmtDes(f.wind_speed, 0)} kt dari ${f.wind_from}, hembusan ${fmtDes(f.wind_gust, 0)} kt`)}">
+                  <div class="text-[9px] font-bold text-slate-600">${jamLokal(f)}</div>
+                  ${ikonCuaca(f.weather, 'w-6 h-6 mx-auto my-0.5')}
+                  <div class="text-[10px] font-extrabold text-slate-900">${fmtDes(f.wave_height)} m</div>
+                  <div class="text-[9px] text-slate-500">${fmtDes(f.wind_speed, 0)} kt</div>
+                </div>`).join('')}
+            </div>
+          </div>` : '';
+
+        // Ringkasan 3 hari: kondisi terberat, gelombang & angin maksimum, rentang suhu
+        const hari = new Date();
+        const labelHari = ['Hari Ini', 'Besok', 'Lusa'];
+        const harian = labelHari.map((lbl, i) => {
+          const key = kunciTgl(new Date(hari.getFullYear(), hari.getMonth(), hari.getDate() + i));
+          const slot = fc.filter((f) => tglLokal(f) === key);
+          if (!slot.length) return null;
+          const terberat = slot.reduce((a, f) => (tingkatCuaca(f.weather) > tingkatCuaca(a.weather) ? f : a), slot[0]);
+          const gelMaks = slot.reduce((a, f) => ((Number(f.wave_height) || 0) > (Number(a.wave_height) || 0) ? f : a), slot[0]);
+          const anginMaks = Math.max(...slot.map((f) => Number(f.wind_speed) || 0));
+          const suhu = slot.map((f) => Number(f.temp_avg) || 0);
+          return `
+            <div class="text-center px-1">
+              <div class="text-[9px] font-bold uppercase tracking-wide text-slate-500">${lbl}</div>
+              ${ikonCuaca(terberat.weather, 'w-7 h-7 mx-auto my-0.5')}
+              <div class="text-[10px] font-bold text-slate-900 leading-tight truncate">${escapeHtml(terberat.weather)}</div>
+              <div class="text-[9px] text-slate-600 tabular-nums">Gel. maks ${fmtDes(gelMaks.wave_height)} m • ${fmtDes(anginMaks, 0)} kt</div>
+              <div class="text-[9px] text-slate-400 tabular-nums">${fmtDes(Math.min(...suhu), 0)}–${fmtDes(Math.max(...suhu), 0)}°C</div>
+            </div>`;
+        }).filter(Boolean);
+        const harianHtml = harian.length ? `<div class="cuaca-harian grid grid-cols-3 divide-x divide-slate-200 border-t border-slate-200 pt-1.5">${harian.join('')}</div>` : '';
+
+        const terbit = Date.parse(String(d.issued || '').replace(' UTC', 'Z').replace(' ', 'T'));
+        const terbitTeks = isNaN(terbit) ? '' : new Date(terbit).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+        const footer = `<div class="text-[9px] text-slate-400 truncate" title="Data prakiraan cuaca maritim BMKG untuk ${escapeHtml(d.name || '')}">Sumber: BMKG • ${escapeHtml(d.name || 'Perairan')}${terbitTeks ? ` • terbit ${terbitTeks}` : ''}${d.stale ? ' • data tersimpan' : ''}</div>`;
+
+        el.className = 'flex-1 min-h-0 overflow-hidden text-xs flex flex-col justify-between gap-1.5 px-3 py-2';
+        el.innerHTML = `<div>${sekarang}</div>${risikoHtml}${timeline}${harianHtml}${footer}`;
+      }
+
+      function renderCuacaOpenMeteo(el) {
+        el.className = 'flex-1 min-h-0 overflow-hidden text-xs grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200';
+        el.innerHTML = state.cuaca.map((w) => `
+          <div class="p-2.5 text-center bg-white flex flex-col justify-center">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">${escapeHtml(w.waktu)}</div>
+            ${ikonCuaca(w.kondisi, 'w-8 h-8 mx-auto')}
+            <div class="font-bold text-slate-900 text-xs mt-1">${escapeHtml(w.kondisi)}</div>
+            <div class="text-[10px] text-slate-600 leading-tight mt-0.5">${escapeHtml(w.detail)}</div>
+          </div>
+        `).join('');
+      }
+
+      function renderCuaca() {
+        const el = document.getElementById('cuacaContainer');
+        const badge = document.getElementById('weatherSourceBadge');
+        if (!el) return;
+        const b = siapkanBmkg();
+        if (b) {
+          renderCuacaBmkg(el, b);
+          if (badge) {
+            badge.textContent = b.d.stale ? 'BMKG • data tersimpan' : 'BMKG • Maritim';
+            badge.className = `text-[10px] font-semibold truncate ${b.d.stale ? 'text-amber-300' : 'text-emerald-300'}`;
+            badge.title = `Prakiraan cuaca maritim BMKG — ${b.d.name || ''}`;
+          }
+        } else {
+          renderCuacaOpenMeteo(el);
+          if (badge) {
+            const adaData = cuacaTanggal === new Date().toDateString();
+            badge.textContent = adaData ? 'Open-Meteo (cadangan)' : 'Cuaca tidak tersedia';
+            badge.className = `text-[10px] font-semibold truncate ${adaData ? 'text-sky-200' : 'text-amber-300'}`;
+            badge.title = 'Data BMKG belum tersedia (perbarui Kode.gs), memakai prakiraan Open-Meteo.';
+          }
+        }
+        aturUkuranCuaca();
+      }
+
+      // Pilih detail cuaca terbanyak yang muat: l (+per 3 jam), m (+3 hari), s (ringkas), xs (paling ringkas).
+      // Baris "Sumber: BMKG" selalu tampil.
+      function aturUkuranCuaca() {
+        const el = document.getElementById('cuacaContainer');
+        if (!el || !el.clientHeight) return;
+        for (const ukuran of ['l', 'm', 's', 'xs']) {
+          el.dataset.size = ukuran;
+          if (el.scrollHeight <= el.clientHeight + 1) return;
+        }
       }
 
       // 6. GRAFIK TREN: Total (3 tahun) / Dari Ulee Lheue / Dari Balohan / Dua Arah + estimasi belum balik
@@ -1518,7 +1744,7 @@
       const isAduanModalOpen = () => isModalOpen('aduanModal');
 
       // 6b. JADWAL KAPAL — compact card (kolom kiri) + modal lengkap
-      let jadwalState = { brkt: [], tiba: [], tanggal: null, source: 'loading', loaded: false };
+      let jadwalState = { brkt: [], tiba: [], tanggal: null, diambil: null, source: 'loading', loaded: false };
       let jadwalClockTimer = null;
       let jadwalFitRaf = null;
 
@@ -1550,15 +1776,53 @@
         return r ? `${h}j ${r}m` : `${h} jam`;
       }
 
-      // "12/20/2026 0:54:54" (format Apps Script: bulan/tanggal/tahun) -> Date
+      // "12/29/2026" atau "12/29/2026 0:54:54" (format Apps Script: bulan/tanggal/tahun) -> { date, adaJam }
       function parseApiTanggal(raw) {
-        const m = String(raw ?? '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+        const m = String(raw ?? '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
         if (!m) return null;
         let mon = Number(m[1]);
         let day = Number(m[2]);
         if (mon > 12) { const t = mon; mon = day; day = t; }
-        const d = new Date(Number(m[3]), mon - 1, day, Number(m[4]), Number(m[5]), Number(m[6] || 0));
-        return isNaN(d.getTime()) ? null : d;
+        const adaJam = m[4] !== undefined;
+        const d = new Date(Number(m[3]), mon - 1, day, adaJam ? Number(m[4]) : 0, adaJam ? Number(m[5]) : 0, Number(m[6] || 0));
+        return isNaN(d.getTime()) ? null : { date: d, adaJam };
+      }
+
+      // STATUS dari API jadwal -> jenis tampilan. Teks aslinya tetap ditampilkan.
+      function klasifikasiStatus(raw) {
+        const teks = String(raw ?? '').trim();
+        if (!teks) return null;
+        const l = teks.toLowerCase();
+        let jenis = 'lain';
+        if (/batal|tidak berlayar|tidak beroperasi|ditutup|cancel/.test(l)) jenis = 'batal';
+        else if (/tunda|delay|terlambat|mundur|menunggu/.test(l)) jenis = 'tunda';
+        else if (/berangkat|berlayar|depart/.test(l)) jenis = 'berlayar';
+        else if (/tiba|sandar|selesai|arriv/.test(l)) jenis = 'selesai';
+        else if (/sesuai|normal|on time|tepat waktu|terjadwal/.test(l)) jenis = 'normal';
+        return { teks, jenis };
+      }
+
+      const STATUS_CLS = {
+        normal: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        tunda: 'bg-amber-100 text-amber-800 border-amber-300',
+        batal: 'bg-rose-600 text-white border-rose-700',
+        berlayar: 'bg-sky-600 text-white border-sky-700',
+        selesai: 'bg-slate-100 text-slate-600 border-slate-200',
+        lain: 'bg-slate-100 text-slate-700 border-slate-300'
+      };
+
+      // Chip status dari API. compact = label pendek untuk kartu ringkas (teks lengkap di tooltip)
+      function statusChip(info, isTiba, compact) {
+        if (!info) return '';
+        let label = info.teks;
+        if (compact) {
+          label = { batal: 'Batal', tunda: 'Tunda', berlayar: 'Berlayar', selesai: isTiba ? 'Tiba' : 'Berangkat', normal: 'Sesuai' }[info.jenis] || info.teks;
+        }
+        // Kartu ringkas: satu baris terpotong. Modal: teks panjang dari petugas boleh turun baris (maks 150px)
+        const size = compact
+          ? 'rounded-full whitespace-nowrap text-[9px] px-1.5 py-px max-w-[84px] truncate'
+          : 'rounded-lg text-[10px] leading-tight px-2 py-0.5 max-w-[150px] text-center break-words';
+        return `<span class="inline-block font-bold border align-middle ${size} ${STATUS_CLS[info.jenis] || STATUS_CLS.lain}" title="Status: ${escapeHtml(info.teks)}">${escapeHtml(label)}</span>`;
       }
 
       function normalizeJadwal(rows) {
@@ -1573,7 +1837,8 @@
             nama: String(r['Nama Kapal'] ?? '-').trim() || '-',
             jenis,
             jenisLabel: jenisRaw || (jenis === 'cepat' ? 'Kapal Cepat' : 'Feri RoRo'),
-            dep
+            dep,
+            status: klasifikasiStatus(r['STATUS'] ?? r['Status'] ?? r['status'])
           };
           // Tujuan "Ulee Lheue" = kapal dari Balohan menuju Ulee Lheue (kedatangan); selain itu = keberangkatan dari Ulee Lheue
           if (String(r['Tujuan'] ?? '').toLowerCase().includes('ulee')) {
@@ -1587,7 +1852,8 @@
         return { brkt, tiba };
       }
 
-      // Status tiap baris terhadap jam sekarang: past | sailing (khusus kedatangan) | upcoming, plus penanda "berikutnya"
+      // Keadaan tiap baris: past | sailing (khusus kedatangan) | upcoming | tunda | batal.
+      // Jam dipakai sebagai dasar, lalu STATUS dari API menimpanya bila ada (batal, tunda, sudah berangkat/tiba).
       function withStatus(list, isTiba, nowMin) {
         let nextFound = false;
         return list.map((it) => {
@@ -1595,8 +1861,13 @@
           let st = 'upcoming';
           if (t <= nowMin) st = 'past';
           else if (isTiba && it.dep <= nowMin) st = 'sailing';
+          const api = it.status ? it.status.jenis : '';
+          if (api === 'batal') st = 'batal';
+          else if (api === 'tunda') st = 'tunda';                     // ditunda: belum dianggap lewat walau jam sudah lewat
+          else if (api === 'selesai') st = 'past';
+          else if (api === 'berlayar') st = isTiba && t > nowMin ? 'sailing' : 'past';
           let isNext = false;
-          if (st !== 'past' && !nextFound) { isNext = true; nextFound = true; }
+          if (!nextFound && (st === 'upcoming' || st === 'sailing' || st === 'tunda')) { isNext = true; nextFound = true; }
           return Object.assign({}, it, { t, st, isNext });
         });
       }
@@ -1610,9 +1881,10 @@
       }
 
       function jadwalBadgeInfo() {
-        const jam = jadwalState.tanggal
-          ? jadwalState.tanggal.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
-          : '';
+        const tg = jadwalState.tanggal;
+        const jamDari = (d) => d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        // Jam di badge: jam dari API kalau ada, kalau tidak jam data terakhir diterima
+        const jam = tg && tg.adaJam ? jamDari(tg.date) : (jadwalState.diambil ? jamDari(new Date(jadwalState.diambil)) : '');
         if (jadwalState.source === 'loading') {
           return { text: 'Memuat…', cls: 'bg-white/10 text-sky-200 border-white/15', title: '' };
         }
@@ -1622,7 +1894,11 @@
         if (jadwalState.source === 'cache') {
           return { text: `Offline${jam ? ' • ' + jam : ''}`, cls: 'bg-rose-500/25 text-rose-100 border-rose-400/40', title: 'API jadwal tidak bisa diakses; menampilkan data terakhir yang tersimpan.' };
         }
-        const ageMin = jadwalState.tanggal ? (Date.now() - jadwalState.tanggal.getTime()) / 60000 : 0;
+        if (tg && !tg.adaJam && tg.date.toDateString() !== new Date().toDateString()) {
+          const tgl = tg.date.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
+          return { text: `Jadwal ${tgl}`, cls: 'bg-amber-400/25 text-amber-100 border-amber-300/40', title: `Tanggal jadwal di API (${tgl}) bukan hari ini. Cek sheet papan jadwal.` };
+        }
+        const ageMin = tg && tg.adaJam ? (Date.now() - tg.date.getTime()) / 60000 : 0;
         if (ageMin > JADWAL_STALE_MENIT) {
           return { text: `Data ${jam} (lama)`, cls: 'bg-amber-400/25 text-amber-100 border-amber-300/40', title: 'Data dari API tidak berubah lebih dari 30 menit. Pastikan JADWAL_API_URL memakai URL /exec, bukan link echo.' };
         }
@@ -1664,6 +1940,14 @@
               rowCls = 'bg-white opacity-45';
               timeCls = 'text-slate-400';
               nameCls = 'text-slate-400';
+            } else if (r.st === 'batal') {
+              rowCls = 'bg-rose-50/60';
+              dotCls = 'bg-rose-500';
+              timeCls = 'text-rose-400 line-through';
+              nameCls = 'text-slate-400 line-through';
+            } else if (r.st === 'tunda') {
+              dotCls = 'bg-amber-500 animate-pulse';
+              timeCls = 'text-amber-700';
             } else if (r.st === 'sailing') {
               dotCls = 'bg-sky-500 animate-pulse';
               timeCls = 'text-sky-700';
@@ -1672,15 +1956,17 @@
             }
             if (r.isNext) {
               rowCls = 'bg-amber-50 shadow-[inset_3px_0_0_#F59E0B]';
-              if (r.st !== 'sailing') dotCls = 'bg-amber-500';
+              if (r.st === 'upcoming') dotCls = 'bg-amber-500';
               nameCls = 'text-slate-900';
             }
-            const tag = r.st === 'sailing'
-              ? '<span class="inline-block rounded font-bold text-[9px] px-1.5 py-px bg-sky-600 text-white whitespace-nowrap">Berlayar</span>'
-              : jenisBadge(r, true);
-            const title = isTiba
+            // Status API yang tidak normal (batal, tunda, dll.) selalu diutamakan di label kanan
+            const apiPenting = r.status && r.status.jenis !== 'normal' && r.status.jenis !== 'berlayar' && r.status.jenis !== 'selesai';
+            let tag = jenisBadge(r, true);
+            if (apiPenting) tag = statusChip(r.status, isTiba, true);
+            else if (r.st === 'sailing') tag = '<span class="inline-block rounded font-bold text-[9px] px-1.5 py-px bg-sky-600 text-white whitespace-nowrap">Berlayar</span>';
+            const title = (isTiba
               ? `${r.nama} • berangkat Balohan ${minToJam(r.dep)} • estimasi tiba ${minToJam(r.arr)}`
-              : `${r.nama} • berangkat ${minToJam(r.dep)} ke Balohan`;
+              : `${r.nama} • berangkat ${minToJam(r.dep)} ke Balohan`) + (r.status ? ` • Status: ${r.status.teks}` : '');
             return `
               <li class="jadwal-row flex items-center gap-2 px-2.5 border-b border-slate-100 ${rowCls}" data-state="${r.st}" title="${escapeHtml(title)}">
                 <span class="w-1.5 h-1.5 rounded-full shrink-0 ${dotCls}"></span>
@@ -1693,9 +1979,9 @@
 
           if (info) {
             const next = rows.find((r) => r.isNext);
-            info.innerHTML = next
-              ? `${next.st === 'sailing' ? 'tiba' : 'berikutnya'} <b class="font-bold text-slate-800">${fmtCountdown(next.t - nowMin)}</b>`
-              : '<span class="font-semibold text-emerald-700">selesai hari ini</span>';
+            if (!next) info.innerHTML = '<span class="font-semibold text-emerald-700">selesai hari ini</span>';
+            else if (next.st === 'tunda') info.innerHTML = 'berikutnya <b class="font-bold text-amber-700">ditunda</b>';
+            else info.innerHTML = `${next.st === 'sailing' ? 'tiba' : 'berikutnya'} <b class="font-bold text-slate-800">${fmtCountdown(next.t - nowMin)}</b>`;
           }
         });
 
@@ -1715,7 +2001,7 @@
           const viewH = ul.clientHeight;
           const rowH = items[0].offsetHeight || 26;
           const capacity = Math.max(1, Math.floor((viewH + 1) / rowH));
-          let target = items.findIndex((li) => li.dataset.state !== 'past');
+          let target = items.findIndex((li) => li.dataset.state !== 'past' && li.dataset.state !== 'batal');
           if (target < 0) target = items.length - 1;
           // Kalau muat >= 3 baris, sisakan 1 jadwal yang baru lewat sebagai konteks
           const start = capacity >= 3 ? Math.max(0, target - 1) : target;
@@ -1774,15 +2060,22 @@
 
           tbody.innerHTML = rows.map((r, i) => {
             let rowCls = 'bg-white';
-            let chip = '<span class="inline-block rounded-full px-2 py-0.5 text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Terjadwal</span>';
-            if (r.st === 'past') {
-              rowCls = 'bg-white opacity-50';
-              chip = `<span class="inline-block rounded-full px-2 py-0.5 text-[10px] font-bold bg-slate-100 text-slate-500 border border-slate-200">${isTiba ? 'Sudah Tiba' : 'Sudah Berangkat'}</span>`;
-            } else if (r.st === 'sailing') {
-              chip = '<span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold bg-sky-600 text-white"><span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>Dalam Pelayaran</span>';
-            } else if (r.isNext) {
-              chip = `<span class="inline-block rounded-full px-2 py-0.5 text-[10px] font-bold bg-amber-400 text-slate-950 whitespace-nowrap">Berikutnya • ${fmtCountdown(r.t - nowMin)}</span>`;
+            // Keterangan waktu (dari jam) di bawah status API
+            let waktu = '';
+            if (r.st === 'past') waktu = isTiba ? 'Sudah tiba' : 'Sudah berangkat';
+            else if (r.st === 'sailing') waktu = '<span class="inline-flex items-center gap-1 text-sky-700 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse"></span>Dalam pelayaran</span>';
+            else if (r.st === 'tunda') waktu = r.isNext ? '<span class="text-amber-700 font-semibold">Berikutnya • jam menyusul</span>' : '';
+            else if (r.isNext) waktu = `<span class="text-amber-700 font-semibold">Berikutnya • ${fmtCountdown(r.t - nowMin)}</span>`;
+
+            // Status utama dari API; kalau API tidak mengirim STATUS, pakai status berbasis jam seperti sebelumnya
+            let chip = statusChip(r.status, isTiba, false);
+            if (!chip) {
+              chip = '<span class="inline-block rounded-full px-2 py-0.5 text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Terjadwal</span>';
+              if (r.st === 'past') chip = `<span class="inline-block rounded-full px-2 py-0.5 text-[10px] font-bold bg-slate-100 text-slate-500 border border-slate-200">${isTiba ? 'Sudah Tiba' : 'Sudah Berangkat'}</span>`;
+              else if (r.st === 'sailing') chip = '<span class="inline-block rounded-full px-2 py-0.5 text-[10px] font-bold bg-sky-600 text-white">Dalam Pelayaran</span>';
             }
+            if (r.st === 'past') rowCls = 'bg-white opacity-50';
+            if (r.st === 'batal') rowCls = 'bg-rose-50/60';
             if (r.isNext) rowCls = 'bg-amber-50 shadow-[inset_4px_0_0_#F59E0B]';
             const sub = isTiba
               ? `<div class="text-[10px] text-slate-500 font-medium tabular-nums">brkt Balohan ${minToJam(r.dep)}</div>`
@@ -1793,19 +2086,25 @@
                   <span class="inline-flex w-6 h-6 items-center justify-center rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">${i + 1}</span>
                 </td>
                 <td class="py-2 px-3">
-                  <div class="font-display text-lg font-extrabold text-[#0F294A] tabular-nums leading-tight">${minToJam(r.t)}</div>
+                  <div class="font-display text-lg font-extrabold tabular-nums leading-tight ${r.st === 'batal' ? 'text-rose-400 line-through' : 'text-[#0F294A]'}">${minToJam(r.t)}</div>
                   ${sub}
                 </td>
-                <td class="py-2 px-3 font-bold text-slate-900 text-[13px] whitespace-nowrap">${escapeHtml(r.nama)}</td>
+                <td class="py-2 px-3 font-bold text-[13px] whitespace-nowrap ${r.st === 'batal' ? 'text-slate-400 line-through' : 'text-slate-900'}">${escapeHtml(r.nama)}</td>
                 <td class="py-2 px-3">${jenisBadge(r, false)}</td>
-                <td class="py-2 px-3 text-right whitespace-nowrap">${chip}</td>
+                <td class="py-2 px-3 text-right">
+                  ${chip}
+                  ${waktu ? `<div class="text-[10px] text-slate-500 mt-0.5 whitespace-nowrap">${waktu}</div>` : ''}
+                </td>
               </tr>
             `;
           }).join('');
 
           if (sum) {
-            const sisa = rows.filter((r) => r.st !== 'past').length;
-            sum.innerHTML = `${rows.length} jadwal<br/><span class="${sisa ? 'text-amber-700' : 'text-emerald-700'}">${sisa ? sisa + ' tersisa' : 'selesai hari ini'}</span>`;
+            const sisa = rows.filter((r) => r.st === 'upcoming' || r.st === 'sailing' || r.st === 'tunda').length;
+            const nBatal = rows.filter((r) => r.st === 'batal').length;
+            const nTunda = rows.filter((r) => r.st === 'tunda').length;
+            const extra = [nTunda ? `<span class="text-amber-700">${nTunda} tunda</span>` : '', nBatal ? `<span class="text-rose-600">${nBatal} batal</span>` : ''].filter(Boolean).join(' • ');
+            sum.innerHTML = `${rows.length} jadwal${extra ? ' • ' + extra : ''}<br/><span class="${sisa ? 'text-amber-700' : 'text-emerald-700'}">${sisa ? sisa + ' tersisa' : 'selesai hari ini'}</span>`;
           }
         });
       }
@@ -1830,11 +2129,12 @@
         openModal('jadwalModal', 'btnCloseJadwal');
       }
 
-      function applyJadwalPayload(payload, source) {
+      function applyJadwalPayload(payload, source, diambil) {
         const norm = normalizeJadwal(payload.data);
         jadwalState.brkt = norm.brkt;
         jadwalState.tiba = norm.tiba;
         jadwalState.tanggal = parseApiTanggal(payload.tanggal);
+        jadwalState.diambil = diambil || Date.now();
         jadwalState.source = source;
         jadwalState.loaded = true;
         renderJadwal();
@@ -1870,7 +2170,7 @@
           try {
             const cached = JSON.parse(localStorage.getItem(JADWAL_CACHE_KEY) || 'null');
             if (cached && cached.payload) {
-              applyJadwalPayload(cached.payload, 'cache');
+              applyJadwalPayload(cached.payload, 'cache', cached.savedAt);
               return;
             }
           } catch (e) {
@@ -2167,13 +2467,14 @@
       });
 
       if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(aturUkuranCuaca).observe(document.getElementById('cuacaContainer'));
         const ro = new ResizeObserver(scheduleFitJadwal);
         ['jadwalListBrkt', 'jadwalListTiba'].forEach((id) => {
           const el = document.getElementById(id);
           if (el) ro.observe(el);
         });
       } else {
-        window.addEventListener('resize', scheduleFitJadwal);
+        window.addEventListener('resize', () => { scheduleFitJadwal(); aturUkuranCuaca(); });
       }
 
       // ===================== MULAI =====================
@@ -2182,7 +2483,7 @@
       setInterval(fetchRealtimeWeather, 30 * 60 * 1000); // cuaca tiap 30 menit
       fetchJadwalKapal();
       setInterval(fetchJadwalKapal, JADWAL_REFRESH_MS);
-      setInterval(() => { cekGantiHari(); renderJadwal(); }, 30 * 1000); // status kapal & pergantian hari
+      setInterval(() => { cekGantiHari(); renderJadwal(); renderCuaca(); }, 30 * 1000); // status kapal, slot cuaca & pergantian hari
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleFitJadwal);
       if (getGasUrl()) {
         fetchFromGoogleSheets(true);
